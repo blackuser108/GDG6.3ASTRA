@@ -115,7 +115,8 @@ Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người 
 
 ## Pre-existing Code & Templates (MANDATORY)
 
-- **Template:** không dùng. Khung dự án được viết trong ngày thi.
+- **Code viết trước giờ thi:** không có. Commit đầu tiên lúc 08:23 ngày 26/12/2026 chỉ tạo repo với một dòng tên trong README. Code của sản phẩm bắt đầu từ commit `5ca2580` lúc 11:34.
+- **Template:** không dùng.
 - **Thư viện:** [React và React DOM](https://react.dev), [Vite](https://vite.dev), [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react), [Tailwind CSS và @tailwindcss/vite](https://tailwindcss.com). Phiên bản ghi trong `package.json`.
 - **Chép từ bản mẫu của chính nhóm** (`demos/sona-profile.html`): hình logo, CSS mặt đồng hồ, bảng màu. Bố cục cũng theo bản mẫu đó.
 - **Theo ý tưởng của bản mẫu, viết lại code:** 2 lượt im lặng, luật phòng và chia sẻ, luật tự dừng và lỡ giờ của báo thức.
