@@ -12,69 +12,97 @@ header{display:flex;justify-content:space-between;border-bottom:1.5pt solid;padd
 .opts{margin:4mm 0}table{border-collapse:collapse;width:100%;margin:3mm 0}th,td{border:.75pt solid;padding:2mm;text-align:center;height:10mm}tr>th:first-child{text-align:left}
 td{text-align:right;color:#444}.cond th:first-child{width:66mm}.order{table-layout:fixed}.order th{padding:1mm;font-size:10pt}.order tr>th:first-child{width:14mm}.sum th{font-size:10.5pt}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm}.cell{border:.75pt solid;height:17mm;display:grid;place-items:center;font-size:18pt}
-.slips{display:grid;grid-template-rows:repeat(4,65mm)}.slip{border-bottom:1pt dashed;padding:3mm 0}.slip:last-child{border:0}.small{gap:2mm}.small .cell{height:11mm;font-size:15pt}.slip .opts{margin:2mm 0}
+.wide{grid-template-columns:repeat(11,1fr);gap:2.5mm}.quick th:first-child{width:32mm}.quick td{white-space:nowrap;text-align:center}.quick td span:last-child{margin-left:2mm}.box{display:inline-block;width:4.5mm;height:4.5mm;border:.75pt solid;margin-right:1mm;vertical-align:-.6mm}.slips{display:grid;grid-template-rows:repeat(4,65mm)}.slip{border-bottom:1pt dashed;padding:3mm 0}.slip:last-child{border:0}.small{gap:2mm}.small .cell{height:11mm;font-size:15pt}.slip .opts{margin:2mm 0}
 </style>
 </head>
 <body>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Thử nhanh khoảng cách</h1>
+<p>Một người cách máy 50 cm, hai người cách khoảng 3 m. Mỗi nấc âm lượng phát 5 lần. Cần thêm một người bấm máy và ghi.</p>
+<ul class="check">
+<li>Mọi người đồng ý tham gia, đã rút tai nghe, tắt âm thông báo</li>
+<li>Bắt đầu từ nấc nhỏ. Dừng ngay nếu có người khó chịu</li>
+<li>Người nghe quay lưng lại màn hình và quay lưng vào nhau, giơ tay khi nghe thấy, không nói</li>
+<li>Người bấm máy không báo nấc và không báo lúc nào phát</li>
+</ul>
+<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Âm đang dùng</span><i></i></p><p class="line"><span>Vị trí đặt máy</span><i></i></p></div>
+<p class="opts">Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
+<p>Mỗi lần nghe thấy thì đánh dấu một ô, rồi ghi tổng.</p>
+<table class="quick"><tr><th>Nấc âm lượng</th><th>Gần: P__<br>cách ____ cm</th><th>Xa 1: P__<br>cách ____ cm</th><th>Xa 2: P__<br>cách ____ cm</th></tr>
+<tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr><tr><th></th><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td><td><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span class="box"></span><span>__/5</span></td></tr></table>
+<p class="line"><span>Nấc nhỏ nhất người ở gần nghe từ 4/5</span><i></i></p><p class="line"><span>Ở nấc đó, hai người ở xa nghe được</span><i></i></p>
+<p>Ghi cả nấc cho kết quả xấu. Đây là số đo khi đang thức, chỉ đúng với các điều kiện ở trên.</p></section>
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tự nghe thử: P1</h1>
-<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Mức phát trong ứng dụng</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p></div>
+<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Âm lượng máy (%)</span><i></i></p><p class="line"><span>Khoảng cách tới máy (cm)</span><i></i></p></div>
+<p class="line"><span>Mức vừa đủ nghe đã chỉnh trong ứng dụng</span><i></i></p>
 <p class="opts">Loa: &nbsp; ☐ Loa của máy &nbsp;&nbsp; ☐ Loa ngoài &nbsp;&nbsp;&nbsp;&nbsp; Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
-<h2>20 lượt</h2>
+<h2>22 lượt</h2>
 <p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy hoặc không chắc thì để nguyên. Số lượt hiện trên màn hình.</p>
-<div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span></div>
+<div class="grid wide"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span><span class="cell">21</span><span class="cell">22</span></div>
 <p class="opts">☐ Tôi không nghe thấy lượt nào</p>
 <h2>Điền sau khi ứng dụng hiện kết quả</h2>
-<table><tr><th>Mẫu</th><th>800 Hz</th><th>1200 Hz</th><th>1800 Hz</th><th>2400 Hz</th></tr>
-<tr><th>Số lượt nghe thấy</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td></tr></table>
-<p class="line"><span>Âm đã lưu vào hồ sơ</span><i></i></p><p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
-<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng trong cả 20 lượt. Nếu bấm dừng giữa chừng thì đo lại từ đầu trên tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
+<table><tr><th>Mức phát</th><th>M1 (nhỏ nhất)</th><th>M2</th><th>M3</th><th>M4 (to nhất)</th><th>Lượt im lặng</th></tr>
+<tr><th>Số lượt đã khoanh</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/2</td></tr></table>
+<p class="line"><span>Mức bắt đầu</span><i></i></p>
+<ul class="check"><li>Đạt</li><li>M1 cũng đạt: chưa tìm được mức nhỏ nhất, giảm rồi thử lại</li><li>Không đều (mức nhỏ đạt, mức to hơn không đạt): nên thử lại</li><li>Không mức nào đạt, hoặc M4 không đạt: tăng rồi thử lại</li><li>Khoanh cả 2 lượt im lặng: không tính, thử lại</li></ul>
+<p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
+<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng máy trong cả 22 lượt. Đo lại thì dùng tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tự nghe thử: P2</h1>
-<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Mức phát trong ứng dụng</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p></div>
+<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Âm lượng máy (%)</span><i></i></p><p class="line"><span>Khoảng cách tới máy (cm)</span><i></i></p></div>
+<p class="line"><span>Mức vừa đủ nghe đã chỉnh trong ứng dụng</span><i></i></p>
 <p class="opts">Loa: &nbsp; ☐ Loa của máy &nbsp;&nbsp; ☐ Loa ngoài &nbsp;&nbsp;&nbsp;&nbsp; Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
-<h2>20 lượt</h2>
+<h2>22 lượt</h2>
 <p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy hoặc không chắc thì để nguyên. Số lượt hiện trên màn hình.</p>
-<div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span></div>
+<div class="grid wide"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span><span class="cell">21</span><span class="cell">22</span></div>
 <p class="opts">☐ Tôi không nghe thấy lượt nào</p>
 <h2>Điền sau khi ứng dụng hiện kết quả</h2>
-<table><tr><th>Mẫu</th><th>800 Hz</th><th>1200 Hz</th><th>1800 Hz</th><th>2400 Hz</th></tr>
-<tr><th>Số lượt nghe thấy</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td></tr></table>
-<p class="line"><span>Âm đã lưu vào hồ sơ</span><i></i></p><p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
-<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng trong cả 20 lượt. Nếu bấm dừng giữa chừng thì đo lại từ đầu trên tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
+<table><tr><th>Mức phát</th><th>M1 (nhỏ nhất)</th><th>M2</th><th>M3</th><th>M4 (to nhất)</th><th>Lượt im lặng</th></tr>
+<tr><th>Số lượt đã khoanh</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/2</td></tr></table>
+<p class="line"><span>Mức bắt đầu</span><i></i></p>
+<ul class="check"><li>Đạt</li><li>M1 cũng đạt: chưa tìm được mức nhỏ nhất, giảm rồi thử lại</li><li>Không đều (mức nhỏ đạt, mức to hơn không đạt): nên thử lại</li><li>Không mức nào đạt, hoặc M4 không đạt: tăng rồi thử lại</li><li>Khoanh cả 2 lượt im lặng: không tính, thử lại</li></ul>
+<p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
+<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng máy trong cả 22 lượt. Đo lại thì dùng tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tự nghe thử: P3</h1>
-<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Mức phát trong ứng dụng</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p></div>
+<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Âm lượng máy (%)</span><i></i></p><p class="line"><span>Khoảng cách tới máy (cm)</span><i></i></p></div>
+<p class="line"><span>Mức vừa đủ nghe đã chỉnh trong ứng dụng</span><i></i></p>
 <p class="opts">Loa: &nbsp; ☐ Loa của máy &nbsp;&nbsp; ☐ Loa ngoài &nbsp;&nbsp;&nbsp;&nbsp; Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
-<h2>20 lượt</h2>
+<h2>22 lượt</h2>
 <p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy hoặc không chắc thì để nguyên. Số lượt hiện trên màn hình.</p>
-<div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span></div>
+<div class="grid wide"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span><span class="cell">21</span><span class="cell">22</span></div>
 <p class="opts">☐ Tôi không nghe thấy lượt nào</p>
 <h2>Điền sau khi ứng dụng hiện kết quả</h2>
-<table><tr><th>Mẫu</th><th>800 Hz</th><th>1200 Hz</th><th>1800 Hz</th><th>2400 Hz</th></tr>
-<tr><th>Số lượt nghe thấy</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td></tr></table>
-<p class="line"><span>Âm đã lưu vào hồ sơ</span><i></i></p><p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
-<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng trong cả 20 lượt. Nếu bấm dừng giữa chừng thì đo lại từ đầu trên tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
+<table><tr><th>Mức phát</th><th>M1 (nhỏ nhất)</th><th>M2</th><th>M3</th><th>M4 (to nhất)</th><th>Lượt im lặng</th></tr>
+<tr><th>Số lượt đã khoanh</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/2</td></tr></table>
+<p class="line"><span>Mức bắt đầu</span><i></i></p>
+<ul class="check"><li>Đạt</li><li>M1 cũng đạt: chưa tìm được mức nhỏ nhất, giảm rồi thử lại</li><li>Không đều (mức nhỏ đạt, mức to hơn không đạt): nên thử lại</li><li>Không mức nào đạt, hoặc M4 không đạt: tăng rồi thử lại</li><li>Khoanh cả 2 lượt im lặng: không tính, thử lại</li></ul>
+<p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
+<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng máy trong cả 22 lượt. Đo lại thì dùng tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tự nghe thử: P4</h1>
-<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Mức phát trong ứng dụng</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p></div>
+<div class="two"><p class="line"><span>Giờ đo</span><i></i></p><p class="line"><span>Thiết bị phát</span><i></i></p><p class="line"><span>Âm lượng máy (%)</span><i></i></p><p class="line"><span>Khoảng cách tới máy (cm)</span><i></i></p></div>
+<p class="line"><span>Mức vừa đủ nghe đã chỉnh trong ứng dụng</span><i></i></p>
 <p class="opts">Loa: &nbsp; ☐ Loa của máy &nbsp;&nbsp; ☐ Loa ngoài &nbsp;&nbsp;&nbsp;&nbsp; Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
-<h2>20 lượt</h2>
+<h2>22 lượt</h2>
 <p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy hoặc không chắc thì để nguyên. Số lượt hiện trên màn hình.</p>
-<div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span></div>
+<div class="grid wide"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span><span class="cell">16</span><span class="cell">17</span><span class="cell">18</span><span class="cell">19</span><span class="cell">20</span><span class="cell">21</span><span class="cell">22</span></div>
 <p class="opts">☐ Tôi không nghe thấy lượt nào</p>
 <h2>Điền sau khi ứng dụng hiện kết quả</h2>
-<table><tr><th>Mẫu</th><th>800 Hz</th><th>1200 Hz</th><th>1800 Hz</th><th>2400 Hz</th></tr>
-<tr><th>Số lượt nghe thấy</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td></tr></table>
-<p class="line"><span>Âm đã lưu vào hồ sơ</span><i></i></p><p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
-<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng trong cả 20 lượt. Nếu bấm dừng giữa chừng thì đo lại từ đầu trên tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
+<table><tr><th>Mức phát</th><th>M1 (nhỏ nhất)</th><th>M2</th><th>M3</th><th>M4 (to nhất)</th><th>Lượt im lặng</th></tr>
+<tr><th>Số lượt đã khoanh</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/2</td></tr></table>
+<p class="line"><span>Mức bắt đầu</span><i></i></p>
+<ul class="check"><li>Đạt</li><li>M1 cũng đạt: chưa tìm được mức nhỏ nhất, giảm rồi thử lại</li><li>Không đều (mức nhỏ đạt, mức to hơn không đạt): nên thử lại</li><li>Không mức nào đạt, hoặc M4 không đạt: tăng rồi thử lại</li><li>Khoanh cả 2 lượt im lặng: không tính, thử lại</li></ul>
+<p class="line"><span>Sự cố, lý do đo lại</span><i></i></p>
+<p>Giữ nguyên thiết bị, chỗ ngồi và âm lượng máy trong cả 22 lượt. Đo lại thì dùng tờ mới. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Thử trong phòng: điều kiện đo</h1>
 <p>Dùng cho 2 đến 4 người. Người đặt chuông điền trước khi phát lượt đầu tiên. Mỗi lần đổi người đặt chuông thì dùng bộ tờ mới.</p>
 <h2>Trước khi đo</h2>
 <ul class="check">
 <li>Mọi người đồng ý tham gia và biết có thể dừng bất cứ lúc nào</li>
 <li>Đã rút tai nghe, tắt âm thông báo và các tab có tiếng khác</li>
-<li>Đã chọn chuông thường, và sẽ không đổi trong suốt lần đo</li>
+<li>Đã chọn chuông thường trước khi đo, và sẽ không đổi trong suốt lần đo</li>
+<li>Máy đặt gần người đặt chuông, như lúc ngủ</li>
 <li>Mỗi người ở đúng chỗ của mình, có phiếu riêng, không nhìn phiếu của nhau</li>
 </ul>
 <h2>Điều kiện</h2>
-<p class="line"><span>Máy phát của người đặt chuông</span><i></i></p><p class="line"><span>Vị trí đặt máy</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p><p class="line"><span>Âm đã lưu (Hz) và mức phát</span><i></i></p><p class="line"><span>Chuông thường và mức phát</span><i></i></p>
+<p class="line"><span>Máy phát của người đặt chuông</span><i></i></p><p class="line"><span>Vị trí đặt máy</span><i></i></p><p class="line"><span>Âm lượng máy (%)</span><i></i></p><p class="line"><span>Mức đã lưu (M1 đến M4) và mức vừa đủ nghe đã chỉnh</span><i></i></p><p class="line"><span>Chuông thường và mức phát</span><i></i></p>
 <table class="cond"><tr><th></th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr>
 <tr><th>Có tham gia</th><td></td><td></td><td></td><td></td></tr>
 <tr><th>Người đặt chuông (chọn 1)</th><td></td><td></td><td></td><td></td></tr>
@@ -94,13 +122,14 @@ td{text-align:right;color:#444}.cond th:first-child{width:66mm}.order{table-layo
 <section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Thử trong phòng: tổng hợp</h1>
 <p><b>Chỉ điền khi mọi người đã nộp phiếu và ứng dụng đã hiện đáp án.</b></p>
 <h2>Thứ tự phát</h2>
-<p>Chép từ ứng dụng. Ghi S cho âm đã lưu, T cho chuông thường.</p>
+<p>Chép từ ứng dụng. Ghi S cho mức đã lưu, T cho chuông thường.</p>
 <table class="order"><tr><th>Lượt</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr><tr><th>Âm</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
 <h2>Số lượt nghe thấy</h2>
-<table class="sum"><tr><th></th><th>Người đặt chuông: P__</th><th>Bạn 1: P__</th><th>Bạn 2: P__</th><th>Bạn 3: P__</th><th>Tổng các bạn</th></tr><tr><th>Chuông thường (trước)</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/____</td></tr><tr><th>Âm đã lưu (sau)</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/____</td></tr></table>
+<table class="sum"><tr><th></th><th>Người đặt chuông: P__</th><th>Bạn 1: P__</th><th>Bạn 2: P__</th><th>Bạn 3: P__</th><th>Tổng các bạn</th></tr><tr><th>Chuông thường (trước)</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/____</td></tr><tr><th>Mức đã lưu (sau)</th><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/____</td></tr></table>
 <p>Gạch bỏ cột không có người. Tổng các bạn tính trên 5 lượt mỗi bạn: 1 bạn là /5, 2 bạn là /10, 3 bạn là /15.</p>
-<h2>Âm đã lưu tốt hơn chuông thường khi đủ cả ba</h2>
-<ul class="check"><li>Người đặt chuông nghe âm đã lưu ít nhất 4/5</li><li>Số đó không thấp hơn số lượt họ nghe chuông thường</li><li>Tổng các bạn nghe âm đã lưu thấp hơn chuông thường</li></ul>
+<h2>Mức đã lưu tốt hơn chuông thường khi đủ cả ba</h2>
+<ul class="check"><li>Người đặt chuông nghe mức đã lưu ít nhất 4/5</li><li>Số đó không thấp hơn số lượt họ nghe chuông thường</li><li>Tổng các bạn nghe mức đã lưu thấp hơn chuông thường</li></ul>
+<p>Không đủ cả ba thì tăng một mức rồi thử lại, hoặc dùng chuông thường.</p>
 <p class="line"><span>Kết luận và lý do</span><i></i></p><p class="line"><span>Người ghi (mã)</span><i></i></p>
 <p>Đây là số đo thật, đo khi đang thức. Kết quả chỉ đúng với các điều kiện đã ghi. Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</p></section>
 </body>
