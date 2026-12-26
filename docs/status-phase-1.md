@@ -36,9 +36,7 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA. Bản đầu đo th
 - `src/App.jsx`, `src/ui/`: giao diện.
 - `tests/`: kiểm thử, dùng số giả lập.
 
-## Nối bộ ca kiểm tra
-
-    export { countSelfTest, findStartLevel } from '../../src/logic/levels.js'
+## Hàm đã nối với bộ ca `tests/chon-am`
 
 - `countSelfTest({ trials: [{ turn, level }], heardTurns })` trả về `{ counts: { M1, M2, M3, M4 }, silentHeard }`.
 - `findStartLevel({ counts, silentHeard })` trả về `{ level, status }`.
@@ -47,13 +45,14 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA. Bản đầu đo th
 
 - localStorage, khóa `sona.app.v3`, phiên bản `4.0-level`. Khung ngoài theo T-003. Hồ sơ khác T-003 vì T-003 còn viết theo tần số.
 - `users[id].profile`: `level`, `gain`, `counts`, `silentHeard`, `status`, `levelGains`, `device`, `systemVolume` (số hoặc `null`), `testedAt`, `toneHz`.
+- Khi người dùng tự tăng một mức sau khi thử trong phòng, `status` là `raised`, số đếm giữ nguyên.
 - `gain` là độ lớn thật của mức bắt đầu. Mỗi người có thang M1–M4 riêng nên khi so hai người phải so `gain`.
 - `calibrationSessions`: thứ tự phát và các lượt đã nghe của những lần thử đã lưu.
 - Dữ liệu của bản đo theo tần số: giữ tên hồ sơ, bỏ số đo và báo thức, để lại bản sao ở `sona.app.v3.ban-sao`.
 
 ## Chưa làm
 
-- Phòng và so hồ sơ (Phase 2). Thử trong phòng, so với chuông thường (Phase 4). Chưa có nút xóa hồ sơ.
+- Chưa có nút xóa hồ sơ.
 
 ## Cần biết
 

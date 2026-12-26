@@ -33,9 +33,11 @@ Mở http://localhost:5173 và tạo hồ sơ.
 
 1. Chọn **Tự nghe thử**, kéo tới mức vừa đủ nghe rồi nghe 22 lượt, khoảng 2 phút. Sona tìm mức nhỏ nhất bạn nghe được.
 2. Mở **Báo thức**, đặt giờ hoặc bấm **Thử sau 5 giây**. Chuông bắt đầu từ mức đó rồi to dần. Bấm **Đã nghe** để dừng.
+3. Mở **Phòng** để tạo phòng, mời các hồ sơ khác và so mức nghe. Đổi phòng không phải đo lại.
+4. Mở **Thử trong phòng** để cả phòng cùng nghe 10 lượt, so mức đã lưu với chuông thường.
 
 Chuông chỉ reo khi tab còn mở và máy không ngủ. Hồ sơ lưu trong trình duyệt, theo đúng địa chỉ này. Nếu cổng 5173 đang bận, hãy tắt chương trình đang dùng cổng đó rồi chạy lại.
 
-Chạy kiểm thử: `npm test`. Tạo bản build: `npm run build`.
+Chạy kiểm thử: `npm test` và `node tests/chon-am/run.mjs`. Tạo bản build: `npm run build`.
 
 [Ghi chú chung về demo](.shared-memory/README.md)
