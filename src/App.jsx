@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
-import { FREQUENCIES, REPEATS, assessScores } from './logic/listening.js'
-import { MAX_LEVEL, levelForGain } from './audio/player.js'
-import {
-  STORAGE_KEY, loadStore, saveStore, addUser, setActiveUser, saveUserProfile, setDefaultTone, addCalibrationSession,
-} from './data/store.js'
+import { MAX_STEP, TOTAL_TURNS, centerOf, stepForGain } from './logic/levels.js'
+import { STORAGE_KEY, loadStore, saveStore, addUser, setActiveUser, saveUserProfile } from './data/store.js'
 import Sidebar, { NameForm } from './ui/Sidebar.jsx'
 import ListeningTest from './ui/ListeningTest.jsx'
 import { AlarmNotices, AlarmScreen, EnableSound, RingScreen } from './ui/Alarm.jsx'
 import { useAlarms } from './ui/useAlarms.js'
-import { Actions, Button, ErrorNote, Note, Screen, ToneList } from './ui/parts.jsx'
+import { Actions, Button, ErrorNote, LevelList, Note, Screen } from './ui/parts.jsx'
 
 // Trình duyệt chặn lưu trữ thì vẫn dùng được trong tab, và giao diện báo rõ hồ sơ sẽ mất.
 function openStore() {
@@ -70,7 +67,7 @@ export default function App() {
     setLocked(false)
   }
   function saveTest(result) {
-    commit((s) => saveUserProfile(addCalibrationSession(s, user.id, result), user.id, { ...result, scores: result.counts }))
+    commit((s) => saveUserProfile(s, user.id, result))
     endTest()
   }
 
@@ -86,18 +83,18 @@ export default function App() {
   const nextAlarm = alarms.pending.find((a) => a.user.id === user?.id && a.kind === 'alarm')
   const badges = Object.fromEntries(alarms.pending.map((a) => [a.user.id, alarms.ringing.includes(a) ? 'Reo' : 'Hẹn']))
   const dial = turn
-    ? [`${turn}/${FREQUENCIES.length * REPEATS}`, 'Đang nghe thử']
+    ? [`${turn}/${TOTAL_TURNS}`, 'Đang nghe thử']
     : nextAlarm
       ? [user.alarm.timeHHMM, `Báo thức của ${user.displayLabel}`]
-      : [profile ? `${profile.defaultToneHz} Hz` : 'Chưa có âm', user ? `Âm của ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
+      : [profile ? `Mức ${stepForGain(profile.gain)}/${MAX_STEP}` : 'Chưa đo', user ? `Mức bắt đầu của ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
 
   // Người mới trên cùng laptop khỏi gõ lại tên thiết bị. Mức phát thì không mượn của người khác.
   const lastProfile = profile ?? users.findLast((u) => u.profile)?.profile
   const defaults = lastProfile
     ? {
-        deviceInfo: lastProfile.deviceInfo,
-        systemVolume: lastProfile.volumeLevel.replace('%', ''),
-        level: profile ? levelForGain(profile.gain) : undefined,
+        device: lastProfile.device,
+        systemVolume: lastProfile.systemVolume ?? '',
+        center: profile ? centerOf(profile.levelGains) : undefined,
       }
     : {}
 
@@ -151,7 +148,7 @@ export default function App() {
             onTest={startTest}
           />
         ) : (
-          <Profile key={user.id} user={user} onTest={startTest} onAlarm={() => setView('alarm')} onPick={(hz) => commit((s) => setDefaultTone(s, user.id, hz))} />
+          <Profile key={user.id} user={user} onTest={startTest} onAlarm={() => setView('alarm')} />
         )}
         <footer className="border-t border-line pt-4 text-[13px] text-soft">
           Hồ sơ chỉ lưu trong trình duyệt này. Sona không thu mic và không gửi dữ liệu đi đâu. Việc quan trọng thì đặt thêm một báo thức dự phòng.
@@ -164,7 +161,7 @@ export default function App() {
 function Tabs({ view, onChange }) {
   return (
     <nav aria-label="Màn hình" className="flex gap-2">
-      {[['profile', 'Âm cá nhân'], ['alarm', 'Báo thức']].map(([id, label]) => (
+      {[['profile', 'Mức nghe'], ['alarm', 'Báo thức']].map(([id, label]) => (
         <button
           key={id}
           type="button"
@@ -179,26 +176,33 @@ function Tabs({ view, onChange }) {
   )
 }
 
-function Profile({ user, onTest, onAlarm, onPick }) {
+const PROFILE_TEXT = {
+  ok: 'Đây là mức nhỏ nhất bạn nghe rõ. Chuông bắt đầu từ mức này rồi to dần.',
+  'at-min': 'Bạn nghe được cả mức nhỏ nhất đã thử, nên có thể còn mức nhỏ hơn. Nên giảm mức và thử lại.',
+  uneven: 'Kết quả không đều giữa các mức. Nên thử lại lúc phòng yên hơn.',
+}
+
+function Profile({ user, onTest, onAlarm }) {
   const { profile } = user
   if (!profile) {
     return (
-      <Screen tag={`Hồ sơ ${user.displayLabel}`} title="Chưa có âm cá nhân">
-        <p className="text-soft">Nghe thử bốn mẫu âm để biết mẫu nào bạn nghe rõ. Bạn chỉ cần làm một lần, khoảng 2 phút.</p>
+      <Screen tag={`Hồ sơ ${user.displayLabel}`} title="Tìm mức nhỏ nhất bạn nghe được">
+        {user.outdated && <ErrorNote>Hồ sơ này được đo bằng cách cũ nên không dùng được nữa. Hãy nghe thử lại.</ErrorNote>}
+        <p className="text-soft">Nghe thử bốn mức to nhỏ khác nhau, khoảng 2 phút. Chuông của bạn sẽ bắt đầu từ mức tìm được rồi to dần.</p>
         <Actions><Button kind="primary" onClick={onTest}>Tự nghe thử</Button></Actions>
       </Screen>
     )
   }
   const details = [
-    ['Thiết bị', profile.deviceInfo],
-    ['Mức phát', `${levelForGain(profile.gain)}/${MAX_LEVEL}`],
-    ['Âm lượng máy', profile.volumeLevel || 'Không ghi'],
+    ['Mức bắt đầu', `${stepForGain(profile.gain)}/${MAX_STEP}`],
+    ['Thiết bị', profile.device],
+    ['Âm lượng máy', profile.systemVolume === null ? 'Không ghi' : `${profile.systemVolume}%`],
     ['Ngày thử', new Date(profile.testedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })],
   ]
   return (
-    <Screen tag={`Hồ sơ ${user.displayLabel}`} title={`Âm đã lưu: ${profile.defaultToneHz} Hz`}>
-      <p className="text-soft">Bấm một hàng để đổi âm mặc định. Mẫu dưới 4/5 lượt không chọn được, vì bạn có thể không nghe thấy báo thức.</p>
-      <ToneList scores={profile.scores} eligible={assessScores(profile.scores).eligible} selectedHz={profile.defaultToneHz} onSelect={onPick} />
+    <Screen tag={`Hồ sơ ${user.displayLabel}`} title={`Mức bắt đầu: ${profile.level}`}>
+      <p className="text-soft">{PROFILE_TEXT[profile.status]}</p>
+      <LevelList counts={profile.counts} levelGains={profile.levelGains} startLevel={profile.level} />
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         {details.map(([label, value]) => (
           <div key={label}>

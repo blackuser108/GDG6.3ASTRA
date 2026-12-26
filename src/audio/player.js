@@ -1,18 +1,12 @@
 // Phát âm bằng Web Audio API. Phải gọi openOutput() trong một cú bấm của người dùng,
 // nếu không trình duyệt sẽ chặn âm.
 
-import { CEILING_GAIN } from '../logic/alarm.js'
+import { TONE_HZ } from '../logic/levels.js'
 
 export const TONE_SECONDS = 1
 export const TURN_SECONDS = 5
 const FADE_SECONDS = 0.02
 export const STOP_FADE_SECONDS = 0.015
-
-// Mức phát 1–10. Cùng một mức thì cả bốn mẫu có cùng độ lớn tín hiệu.
-export const MAX_LEVEL = 10
-export const DEFAULT_LEVEL = 4
-export const gainForLevel = (level) => CEILING_GAIN * 10 ** ((level - MAX_LEVEL) / 5)
-export const levelForGain = (gain) => Math.round(MAX_LEVEL + 5 * Math.log10(gain / CEILING_GAIN))
 
 // To dần và nhỏ dần theo đường cong mượt ở hai đầu để không có tiếng lách tách.
 const fadeCurve = (gain, rising) =>
@@ -58,26 +52,24 @@ export async function openOutput() {
   }
 }
 
-// Âm để chỉnh mức trước khi thử. 1000 Hz, không trùng mẫu nào.
-export async function playPreview(level) {
+// Phát một lần âm thử để người dùng chỉnh tới mức vừa đủ nghe.
+export async function playPreview(gain) {
   const output = await openOutput()
-  scheduleTone(output.ctx, output.master, {
-    hz: 1000,
-    gain: gainForLevel(level),
-    at: output.ctx.currentTime + 0.05,
-  })
+  scheduleTone(output.ctx, output.master, { hz: TONE_HZ, gain, at: output.ctx.currentTime + 0.05 })
   await new Promise((done) => setTimeout(done, TONE_SECONDS * 1000 + 150))
   output.close()
 }
 
-// Đặt lịch cả 20 lượt trên đồng hồ của bộ phát âm, nên tab bị chậm cũng không làm lệch âm.
+// gains: độ lớn của từng lượt, null là lượt im lặng và không tạo tín hiệu nào.
+// Đặt lịch mọi lượt trên đồng hồ của bộ phát âm, nên tab bị chậm cũng không làm lệch âm.
 // Mỗi lượt dài 5 giây, âm bắt đầu ở thời điểm ngẫu nhiên để không đoán được theo nhịp.
-export async function startListening({ frequencies, gain, onTurn, onDone, onInterrupted }) {
+export async function startListening({ gains, onTurn, onDone, onInterrupted }) {
   const output = await openOutput()
   const { ctx, master } = output
   const startAt = ctx.currentTime + 0.5
-  frequencies.forEach((hz, i) => {
-    scheduleTone(ctx, master, { hz, gain, at: startAt + i * TURN_SECONDS + 0.5 + Math.random() * 1.5 })
+  gains.forEach((gain, i) => {
+    const at = startAt + i * TURN_SECONDS + 0.5 + Math.random() * 1.5
+    if (gain !== null) scheduleTone(ctx, master, { hz: TONE_HZ, gain, at })
   })
 
   let turn = 0
@@ -89,7 +81,7 @@ export async function startListening({ frequencies, gain, onTurn, onDone, onInte
   }
   const timer = setInterval(() => {
     const next = Math.floor((ctx.currentTime - startAt) / TURN_SECONDS) + 1
-    if (next > frequencies.length) return finish(onDone)
+    if (next > gains.length) return finish(onDone)
     if (next > turn) onTurn((turn = next))
   }, 50)
   ctx.onstatechange = () => {

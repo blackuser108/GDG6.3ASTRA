@@ -37,13 +37,17 @@ test('Reo tối đa 60 giây, tính từ lúc âm thật sự phát', () => {
   assert.equal(alarmPhase({ triggerAtMs: 1000, rangAt: 31_000 }, 61_000), 'ringing')
 })
 
-const PROFILE = { scores: { 800: 5, 1200: 4, 1800: 2, 2400: 3 }, defaultToneHz: 800, volumeLevel: '', gain: 0.01, deviceInfo: 'Loa giả lập' }
+const levelGains = { M1: 0.005, M2: 0.01, M3: 0.02, M4: 0.04 }
+const PROFILE = {
+  level: 'M2', status: 'ok', counts: { M1: 1, M2: 4, M3: 5, M4: 5 }, silentHeard: 0, levelGains,
+  device: 'Loa giả lập', systemVolume: null, trials: [], heardTurns: [],
+}
 function twoUsers() {
   let store = addUser(loadStore({ getItem: () => null }), 'P1')
   const p1 = store.activeUserId
   store = addUser(store, 'P2')
   const p2 = store.activeUserId
-  return { store: saveUserProfile(saveUserProfile(store, p1, PROFILE), p2, { ...PROFILE, defaultToneHz: 1200 }), p1, p2 }
+  return { store: saveUserProfile(saveUserProfile(store, p1, PROFILE), p2, { ...PROFILE, level: 'M3' }), p1, p2 }
 }
 
 test('Thử nhanh không đụng giờ đã đặt, hai hồ sơ không đụng nhau', () => {
@@ -64,14 +68,14 @@ test('Phản hồi được lưu đủ và chỉ ghi một lần dù hai tab cù
   const { store, p1 } = twoUsers()
   let s = scheduleAlarm(store, p1, { timeHHMM: '05:30', triggerAtMs: 5000 })
   // Sửa hồ sơ sau khi hẹn không làm đổi chuông đã hẹn.
-  s = saveUserProfile(s, p1, { ...PROFILE, gain: 0.1, defaultToneHz: 1200 })
+  s = saveUserProfile(s, p1, { ...PROFILE, level: 'M4' })
   s = markRinging(s, p1, 'alarm', 5100)
   const stop = { triggerAtMs: 5000, status: 'heard', stoppedAt: 9000, stoppedGain: 0.03 }
   s = stopAlarm(stopAlarm(s, p1, 'alarm', stop), p1, 'alarm', stop)
   assert.equal(s.alarmLogs.length, 1)
   const { id, ...log } = s.alarmLogs[0]
   assert.deepEqual(log, {
-    userId: p1, roomId: null, toneHz: 800, scheduledTime: '05:30', scheduledAt: new Date(5000).toISOString(), isFastDemo: false,
+    userId: p1, roomId: null, toneHz: 1200, scheduledTime: '05:30', scheduledAt: new Date(5000).toISOString(), isFastDemo: false,
     rangAt: new Date(5100).toISOString(), stoppedAt: new Date(9000).toISOString(), status: 'heard', startGain: 0.01, stoppedGain: 0.03,
   })
   const data = new Map()

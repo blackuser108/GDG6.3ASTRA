@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { QUICK_TEST_MS, formatCountdown, isTomorrow, nextTrigger } from '../logic/alarm.js'
-import { MAX_LEVEL, levelForGain } from '../audio/player.js'
+import { MAX_STEP, stepForGain } from '../logic/levels.js'
 import { scheduleAlarm, scheduleQuickTest } from '../data/store.js'
 import { Actions, Button, ErrorNote, Note, Screen } from './parts.jsx'
 
@@ -8,7 +8,7 @@ const clock = (at, seconds = false) =>
   new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined })
 const day = (at) => `${String(new Date(at).getDate()).padStart(2, '0')}/${String(new Date(at).getMonth() + 1).padStart(2, '0')}`
 const dayLabel = (at, now) => `${isTomorrow(at, now) ? 'ngày mai' : 'hôm nay'}, ${day(at)}`
-const levelText = (gain) => `mức ${levelForGain(gain)}/${MAX_LEVEL}`
+const levelText = (gain) => `mức ${stepForGain(gain)}/${MAX_STEP}`
 const titleOf = (alarm) => (alarm.kind === 'quickTest' ? 'Thử nhanh' : alarm.timeHHMM ?? alarm.user.alarm.timeHHMM)
 
 export function AlarmScreen({ user, logs, alarms, commit, onTest }) {
@@ -23,7 +23,7 @@ export function AlarmScreen({ user, logs, alarms, commit, onTest }) {
   if (!user.profile) {
     return (
       <Screen key="empty" tag={tag} title="Cần nghe thử trước">
-        <p className="text-soft">Hồ sơ này chưa có âm đã lưu, nên chưa đặt giờ được. Hãy tự nghe thử để Sona biết bạn nghe rõ ở mức nào.</p>
+        <p className="text-soft">Hồ sơ này chưa có mức bắt đầu, nên chưa đặt giờ được. Hãy tự nghe thử để Sona biết bạn nghe được từ mức nào.</p>
         <Actions><Button kind="primary" onClick={onTest}>Tự nghe thử</Button></Actions>
       </Screen>
     )

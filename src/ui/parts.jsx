@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { FREQUENCIES, REPEATS } from '../logic/listening.js'
+import { LEVELS, MAX_STEP, REPEATS, stepForGain } from '../logic/levels.js'
 
 const base = 'rounded-xl border px-4 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 '
 const kinds = {
@@ -37,37 +37,27 @@ export function Screen({ tag, title, children }) {
   )
 }
 
-// Danh sách bốn mẫu kèm số lượt nghe. Mẫu dưới 4/5 không chọn làm âm báo thức được.
-export function ToneList({ scores, eligible, selectedHz, suggestedHz, onSelect }) {
+// Số lượt nghe thấy ở từng mức, từ nhỏ tới to.
+export function LevelList({ counts, levelGains, startLevel }) {
   return (
-    <div role="group" aria-label="Chọn âm mặc định">
-      {FREQUENCIES.map((hz) => {
-        const picked = hz === selectedHz
-        const usable = eligible.includes(hz)
-        const label = [picked && 'Đang chọn', hz === suggestedHz && 'Gợi ý', !usable && 'Dưới 4/5'].filter(Boolean).join(' · ')
+    <ul className="mt-4">
+      {LEVELS.map((level, i) => {
+        const isStart = level === startLevel
+        const note = i === 0 ? ', nhỏ nhất' : i === LEVELS.length - 1 ? ', to nhất' : ''
         return (
-          <button
-            key={hz}
-            type="button"
-            aria-pressed={picked}
-            disabled={!usable}
-            onClick={() => onSelect(hz)}
-            className={`my-2.5 block w-full rounded-xl border px-4 py-3 text-left font-semibold disabled:cursor-not-allowed disabled:text-soft ${
-              picked ? 'border-teal bg-mint-soft' : 'border-line bg-white enabled:hover:border-teal'
-            }`}
-          >
-            <span className="flex justify-between gap-3">
-              <span>{hz} Hz</span>
-              <span className="text-sm">
-                {scores[hz]}/{REPEATS} lượt{label && ` · ${label}`}
+          <li key={level} className={`my-2.5 rounded-xl border px-4 py-3 font-semibold ${isStart ? 'border-teal bg-mint-soft' : 'border-line bg-white'}`}>
+            <div className="flex justify-between gap-3">
+              <span>
+                {level}{note} <span className="text-sm font-normal text-soft">mức {stepForGain(levelGains[level])}/{MAX_STEP}</span>
               </span>
-            </span>
-            <span className="mt-2.5 block h-[9px] rounded-full bg-[#e6edf0]">
-              <span className="block h-full rounded-full bg-[#008672]" style={{ width: `${(100 * scores[hz]) / REPEATS}%` }} />
-            </span>
-          </button>
+              <span className="text-sm">{counts[level]}/{REPEATS} lượt{isStart && ' · Mức bắt đầu'}</span>
+            </div>
+            <div className="mt-2.5 h-[9px] rounded-full bg-[#e6edf0]">
+              <div className="h-full rounded-full bg-[#008672]" style={{ width: `${(100 * counts[level]) / REPEATS}%` }} />
+            </div>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

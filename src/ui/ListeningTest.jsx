@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import { FREQUENCIES, REPEATS, buildShuffledTrials, computeUserCounts, assessScores } from '../logic/listening.js'
-import { DEFAULT_LEVEL, MAX_LEVEL, gainForLevel, playPreview, startListening } from '../audio/player.js'
-import { Actions, Button, ErrorNote, Note, Screen, ToneList } from './parts.jsx'
+import {
+  DEFAULT_CENTER, MAX_CENTER, MAX_STEP, MIN_CENTER, TOTAL_TURNS,
+  buildSelfTest, clampCenter, countSelfTest, findStartLevel, gainForStep, levelGainsAround, stepForGain,
+} from '../logic/levels.js'
+import { TURN_SECONDS, playPreview, startListening } from '../audio/player.js'
+import { Actions, Button, ErrorNote, LevelList, Note, Screen } from './parts.jsx'
 
-const TOTAL = FREQUENCIES.length * REPEATS
 const field = 'mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 font-medium'
+const DURATION = `${Math.floor((TOTAL_TURNS * TURN_SECONDS) / 60)} phút ${(TOTAL_TURNS * TURN_SECONDS) % 60} giây`
 
-// Một lần thử: chuẩn bị, nghe 20 lượt, xem lại, kết quả. Chỉ gọi onSave khi người dùng bấm lưu.
+// Một lần thử: chỉnh mức, nghe 22 lượt, xem lại, kết quả. Chỉ gọi onSave khi người dùng bấm lưu.
 export default function ListeningTest({ user, defaults, onTurnChange, onLock, onSave, onExit }) {
   const [step, setStep] = useState('setup')
-  const [level, setLevel] = useState(defaults.level ?? DEFAULT_LEVEL)
-  const [deviceInfo, setDeviceInfo] = useState(defaults.deviceInfo ?? 'Loa laptop')
+  const [center, setCenter] = useState(defaults.center ?? DEFAULT_CENTER)
+  const [device, setDevice] = useState(defaults.device ?? 'Loa laptop')
   const [systemVolume, setSystemVolume] = useState(defaults.systemVolume ?? '')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [turn, setTurn] = useState(0)
   const [heard, setHeard] = useState([])
-  const [pickedHz, setPickedHz] = useState(null)
   const trials = useRef([])
+  const levelGains = levelGainsAround(center)
   const run = useRef(null)
   const alive = useRef(true)
   const tag = `Hồ sơ ${user.displayLabel} / Tự nghe thử`
@@ -36,7 +39,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
     setBusy('preview')
     setError('')
     try {
-      await playPreview(level)
+      await playPreview(gainForStep(center))
     } catch (e) {
       setError(e.message)
     }
@@ -47,11 +50,10 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
     e.preventDefault()
     setBusy('start')
     setError('')
-    trials.current = buildShuffledTrials(FREQUENCIES)
+    trials.current = buildSelfTest()
     try {
       const started = await startListening({
-        frequencies: trials.current.map((t) => t.freqHz),
-        gain: gainForLevel(level),
+        gains: trials.current.map((t) => levelGains[t.level] ?? null),
         onTurn: setTurn,
         onDone: () => setStep('review'),
         onInterrupted: () => backToSetup('Âm thanh bị ngắt giữa chừng nên lần thử này không được tính. Hãy thử lại.'),
@@ -76,23 +78,24 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
 
   if (step === 'setup') {
     return (
-      <Screen key="setup" tag={tag} title="Chuẩn bị nghe thử">
+      <Screen key="setup" tag={tag} title="Chỉnh tới mức vừa đủ nghe">
         <p className="text-soft">
-          Bạn sẽ nghe {TOTAL} lượt trong khoảng 1 phút 40 giây. Âm phát ở thời điểm ngẫu nhiên trong mỗi lượt. Nghe thấy thì bấm nút.
+          Ngồi ở chỗ bạn hay nằm ngủ. Bấm nghe rồi kéo nhỏ dần, tới khi âm chỉ còn vừa đủ nghe. Sona sẽ thử bốn mức quanh mức đó.
         </p>
         <form onSubmit={start}>
           <label className="mt-6 block text-sm font-semibold">
-            <span className="flex justify-between">Mức phát <span className="tabular-nums">{level}/{MAX_LEVEL}</span></span>
-            <input type="range" min="1" max={MAX_LEVEL} value={level} disabled={!!busy} onChange={(e) => setLevel(+e.target.value)} className="mt-3 w-full accent-teal" />
+            <span className="flex justify-between">Mức phát <span className="tabular-nums">{center}/{MAX_STEP}</span></span>
+            <input type="range" min={MIN_CENTER} max={MAX_CENTER} value={center} disabled={!!busy} onChange={(e) => setCenter(+e.target.value)} className="mt-3 w-full accent-teal" />
           </label>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <Button onClick={preview} disabled={!!busy}>{busy === 'preview' ? 'Đang phát…' : 'Nghe mẫu để chỉnh mức'}</Button>
-            <small className="text-soft">Phát một âm 1000 Hz, không nằm trong bốn mẫu thử.</small>
+            <Button onClick={preview} disabled={!!busy}>{busy === 'preview' ? 'Đang phát…' : 'Nghe mức này'}</Button>
+            {center === MIN_CENTER && <small className="text-soft">Vẫn nghe rõ ở mức này thì giảm âm lượng máy.</small>}
+            {center === MAX_CENTER && <small className="text-soft">Chưa nghe thấy ở mức này thì tăng âm lượng máy.</small>}
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold">
               Thiết bị phát
-              <input required maxLength={60} pattern=".*\S.*" title="Nhập tên thiết bị phát" value={deviceInfo} onChange={(e) => setDeviceInfo(e.target.value)} className={field} />
+              <input required maxLength={60} pattern=".*\S.*" title="Nhập tên thiết bị phát" value={device} onChange={(e) => setDevice(e.target.value)} className={field} />
             </label>
             <label className="text-sm font-semibold">
               Âm lượng máy (%), nếu biết
@@ -100,7 +103,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
             </label>
           </div>
           <Note>
-            Chọn mức vừa đủ nghe, đừng để to. Giữ nguyên âm lượng máy và chỗ đặt laptop trong suốt lần thử. Thấy khó chịu thì bấm dừng ngay.
+            Lần thử có {TOTAL_TURNS} lượt, dài khoảng {DURATION}. Có vài lượt không phát âm, nên chỉ bấm khi thật sự nghe thấy. Giữ nguyên âm lượng máy và chỗ đặt laptop cho tới khi xong.
           </Note>
           {error && <ErrorNote>{error}</ErrorNote>}
           <Actions>
@@ -117,15 +120,15 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
     return (
       <Screen key="running" tag={tag} title="Lắng nghe">
         <div className="text-[clamp(54px,6vw,88px)] leading-tight font-semibold tracking-tight tabular-nums">
-          {turn || '–'}<span className="text-[0.45em] text-soft">/{TOTAL} lượt</span>
+          {turn || '–'}<span className="text-[0.45em] text-soft">/{TOTAL_TURNS} lượt</span>
         </div>
-        <div role="progressbar" aria-label="Tiến độ" aria-valuemin={0} aria-valuemax={TOTAL} aria-valuenow={turn} className="my-5 h-[9px] rounded-full bg-[#e6edf0]">
-          <div className="h-full rounded-full bg-[#008672]" style={{ width: `${(100 * turn) / TOTAL}%` }} />
+        <div role="progressbar" aria-label="Tiến độ" aria-valuemin={0} aria-valuemax={TOTAL_TURNS} aria-valuenow={turn} className="my-5 h-[9px] rounded-full bg-[#e6edf0]">
+          <div className="h-full rounded-full bg-[#008672]" style={{ width: `${(100 * turn) / TOTAL_TURNS}%` }} />
         </div>
         <Button kind={marked ? 'primary' : 'plain'} aria-pressed={marked} disabled={!turn} onClick={() => toggle(turn)} className="w-full py-7! text-2xl">
           {marked ? 'Đã ghi: có nghe' : 'Tôi nghe thấy'}
         </Button>
-        <p className="mt-3 text-soft">Không nghe thấy thì không cần bấm. Bấm nhầm thì bấm lại để bỏ. Xong {TOTAL} lượt bạn vẫn sửa được.</p>
+        <p className="mt-3 text-soft">Không nghe thấy thì không cần bấm. Bấm nhầm thì bấm lại để bỏ. Xong {TOTAL_TURNS} lượt bạn vẫn sửa được.</p>
         <Actions>
           <Button kind="danger" onClick={() => { run.current.stop(); backToSetup('Đã dừng. Lần thử này không được lưu.') }}>Dừng ngay</Button>
         </Actions>
@@ -133,8 +136,8 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
     )
   }
 
-  const counts = computeUserCounts(trials.current, heard)
-  const verdict = assessScores(counts)
+  const result = countSelfTest({ trials: trials.current, heardTurns: heard })
+  const { level, status } = findStartLevel(result)
 
   if (step === 'review') {
     return (
@@ -151,7 +154,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
           })}
         </div>
         <Actions>
-          <Button kind="primary" onClick={() => { setPickedHz(verdict.suggestedHz); setStep('result') }}>Nộp {heard.length} lượt nghe thấy</Button>
+          <Button kind="primary" onClick={() => setStep('result')}>Nộp {heard.length} lượt nghe thấy</Button>
           <Button onClick={() => backToSetup('Đã bỏ lần thử vừa rồi, không lưu.')}>Bỏ, thử lại</Button>
         </Actions>
       </Screen>
@@ -159,64 +162,66 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
   }
 
   const retry = (change) => {
-    setLevel(Math.min(MAX_LEVEL, Math.max(1, level + change)))
+    setCenter(clampCenter(center + change))
     backToSetup()
   }
   const save = () =>
     onSave({
+      level,
+      status,
+      ...result,
+      levelGains,
+      device: device.trim(),
+      systemVolume: systemVolume === '' ? null : +systemVolume,
       trials: trials.current,
       heardTurns: [...heard].sort((a, b) => a - b),
-      counts,
-      defaultToneHz: pickedHz,
-      volumeLevel: systemVolume === '' ? '' : `${+systemVolume}%`,
-      gain: gainForLevel(level),
-      deviceInfo: deviceInfo.trim(),
     })
-  const kept = user.profile ? ' Hồ sơ đã lưu trước đó vẫn giữ nguyên.' : ''
-  const list = (
-    <ToneList scores={counts} eligible={verdict.eligible} selectedHz={pickedHz} suggestedHz={verdict.suggestedHz} onSelect={setPickedHz} />
-  )
+  const kept = profileKept(user)
+  const startText = level && `${level}, mức ${stepForGain(levelGains[level])}/${MAX_STEP}`
+  const view = {
+    ok: {
+      title: `Mức bắt đầu: ${level}`,
+      text: 'Đây là mức nhỏ nhất bạn nghe từ 4/5 lượt, và mọi mức to hơn bạn cũng nghe được. Chuông sẽ bắt đầu từ mức này rồi to dần.',
+    },
+    'at-min': {
+      title: 'Có thể còn mức nhỏ hơn',
+      text: 'Bạn nghe được cả mức nhỏ nhất của lần thử này, nên Sona chưa tìm được mức nhỏ nhất của bạn.',
+      note: center === MIN_CENTER ? 'Mức phát đã thấp nhất. Giảm âm lượng máy rồi thử lại, hoặc lưu tạm M1.' : 'Nên giảm mức rồi thử lại, hoặc lưu tạm M1.',
+      retry: ['Giảm mức, thử lại', -4],
+    },
+    uneven: {
+      title: `Mức bắt đầu: ${level}`,
+      text: 'Kết quả không đều: bạn nghe được một mức nhỏ nhưng lại bỏ lỡ mức to hơn nó.',
+      note: 'Nên thử lại lúc phòng yên hơn. Bạn vẫn có thể lưu kết quả này.',
+      retry: ['Thử lại', 0],
+    },
+    none: {
+      title: 'Chưa tìm được mức bạn nghe rõ',
+      text: `Mức to nhất chưa đạt 4/5 lượt, nên lần thử này không được lưu.${kept}`,
+      note: center === MAX_CENTER ? 'Mức phát đã cao nhất. Tăng nhẹ âm lượng máy hoặc đặt máy gần hơn rồi thử lại.' : 'Tăng mức hoặc đặt máy gần hơn rồi thử lại.',
+      retry: ['Tăng mức, thử lại', 4],
+    },
+    invalid: {
+      title: 'Lần thử này không tính',
+      text: `Bạn bấm nghe thấy ở cả hai lượt không phát âm, nên số đếm không đáng tin và không được lưu.${kept}`,
+      note: 'Thử lại và chỉ bấm khi thật sự nghe thấy.',
+      retry: ['Thử lại', 0],
+    },
+  }[status]
 
-  if (verdict.status === 'none') {
-    return (
-      <Screen key="result" tag={tag} title="Chưa có âm nào bạn nghe đủ rõ">
-        <p className="text-soft">Không mẫu nào đạt 4/5 lượt, nên Sona không chọn âm và không lưu lần thử này.{kept}</p>
-        {list}
-        <Note>
-          {level < MAX_LEVEL
-            ? 'Tăng mức phát một nấc hoặc ngồi gần laptop hơn, rồi thử lại.'
-            : 'Mức phát đã cao nhất. Tăng nhẹ âm lượng máy hoặc ngồi gần laptop hơn, rồi thử lại.'}
-        </Note>
-        <Actions>
-          <Button kind="primary" onClick={() => retry(1)}>Chỉnh mức phát, thử lại</Button>
-          <Button onClick={onExit}>Về hồ sơ</Button>
-        </Actions>
-      </Screen>
-    )
-  }
-
-  const perfect = verdict.status === 'all-perfect'
   return (
-    <Screen key="result" tag={tag} title={perfect ? 'Chưa phân biệt được các mẫu' : `Gợi ý: ${verdict.suggestedHz} Hz`}>
-      <p className="text-soft">
-        {perfect
-          ? 'Bạn nghe đủ 5/5 lượt ở cả bốn mẫu, nên kết quả này chưa cho biết mẫu nào hợp hơn.'
-          : 'Đây là mẫu bạn nghe được nhiều lượt nhất. Nếu bằng nhau, Sona lấy mẫu có tần số thấp hơn. Bấm một hàng khác nếu muốn đổi.'}
-      </p>
-      {list}
-      <Note>
-        {perfect
-          ? `${level > 1 ? 'Nên giảm mức phát' : 'Mức phát đã thấp nhất. Nên giảm âm lượng máy'} rồi thử lại. Nếu vẫn muốn lưu, hãy tự chọn một âm ở trên.`
-          : 'Kết quả chỉ đúng cho lúc bạn đang thức, với thiết bị, mức phát và chỗ ngồi này.'}
-      </Note>
+    <Screen key="result" tag={tag} title={view.title}>
+      <p className="text-soft">{view.text}</p>
+      {status !== 'invalid' && <LevelList counts={result.counts} levelGains={levelGains} startLevel={level} />}
+      <Note>{view.note ?? 'Kết quả chỉ đúng cho lúc bạn đang thức, với thiết bị, âm lượng máy và chỗ đặt này.'}</Note>
       <Actions>
-        {perfect && <Button kind="primary" onClick={() => retry(-2)}>Giảm mức phát, thử lại</Button>}
-        <Button kind={perfect ? 'plain' : 'primary'} disabled={!pickedHz} onClick={save}>
-          {pickedHz ? `Lưu hồ sơ với ${pickedHz} Hz` : 'Chọn âm để lưu'}
-        </Button>
-        {!perfect && <Button onClick={() => retry(0)}>Thử lại</Button>}
-        <Button onClick={onExit}>Bỏ kết quả</Button>
+        {view.retry && <Button kind="primary" onClick={() => retry(view.retry[1])}>{view.retry[0]}</Button>}
+        {level && <Button kind={view.retry ? 'plain' : 'primary'} onClick={save}>Lưu {startText}</Button>}
+        {!view.retry && <Button onClick={() => retry(0)}>Thử lại</Button>}
+        <Button onClick={onExit}>{level ? 'Bỏ kết quả' : 'Về hồ sơ'}</Button>
       </Actions>
     </Screen>
   )
 }
+
+const profileKept = (user) => (user.profile ? ' Hồ sơ đã lưu trước đó vẫn giữ nguyên.' : '')

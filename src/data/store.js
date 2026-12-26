@@ -1,11 +1,10 @@
-// Kho dữ liệu trong trình duyệt, cấu trúc theo docs/T-003-data-schema.md (3.0-profile).
+// Kho dữ liệu trong trình duyệt. Khung ngoài theo docs/T-003-data-schema.md, riêng hồ sơ lưu mức phát thay cho tần số.
 // Các hàm sửa dữ liệu trả về bản mới, không sửa bản cũ. Tham số storage chỉ để chạy test bằng Node.
-import { FREQUENCIES, REPEATS } from '../logic/listening.js'
+import { LEVELS, REPEATS, TONE_HZ } from '../logic/levels.js'
 
 export const STORAGE_KEY = 'sona.app.v3'
-const SCHEMA_VERSION = '3.0-profile'
-
-const tone = (freqHz) => ({ id: `F${freqHz}`, freqHz, label: `${freqHz} Hz`, gain: 0.15, durationMs: 1000, type: 'sine' })
+const SCHEMA_VERSION = '4.0-level'
+const FREQUENCY_SCHEMA = '3.0-profile'
 
 const emptyStore = () => ({
   schemaVersion: SCHEMA_VERSION,
@@ -13,7 +12,7 @@ const emptyStore = () => ({
   activeUserId: null,
   activeRoomId: null,
   soundCatalog: [
-    ...FREQUENCIES.map(tone),
+    { id: 'SONA', freqHz: TONE_HZ, label: 'Âm Sona', durationMs: 1000, type: 'sine' },
     { id: 'NORMAL', freqHz: 880, label: 'Chuông thường', gain: 0.25, durationMs: 1000, type: 'square' },
   ],
   users: {},
@@ -28,12 +27,13 @@ const isMap = (value) => typeof value === 'object' && value !== null && !Array.i
 
 const isProfile = (p) =>
   isMap(p) &&
-  FREQUENCIES.includes(p.defaultToneHz) &&
+  LEVELS.includes(p.level) &&
   p.gain > 0 &&
-  typeof p.volumeLevel === 'string' &&
-  typeof p.deviceInfo === 'string' &&
-  isMap(p.scores) &&
-  FREQUENCIES.every((hz) => Number.isInteger(p.scores[hz]))
+  isMap(p.levelGains) &&
+  isMap(p.counts) &&
+  LEVELS.every((level) => p.levelGains[level] > 0 && Number.isInteger(p.counts[level])) &&
+  typeof p.device === 'string' &&
+  (p.systemVolume === null || Number.isFinite(p.systemVolume))
 
 const isAlarm = (a) =>
   isMap(a) &&
@@ -50,82 +50,72 @@ const isValidStore = (store) =>
     ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && isAlarm(u.alarm) && /^([01]\d|2[0-3]):[0-5]\d$/.test(u.alarm.timeHHMM) && isAlarm(u.quickTest) && (u.profile === null || isProfile(u.profile)),
   )
 
+// Bản trước đo theo tần số. Giữ tên hồ sơ, bỏ số đo và báo thức cũ để không hiểu nhầm thành mức phát.
+function fromFrequencySchema({ activeUserId, users }) {
+  const store = emptyStore()
+  for (const old of Object.values(users)) {
+    if (typeof old?.id !== 'string' || typeof old.displayLabel !== 'string') continue
+    store.users[old.id] = { ...newUser(old.id, old.displayLabel), outdated: !!old.profile }
+  }
+  store.activeUserId = store.users[activeUserId] ? activeUserId : null
+  return store
+}
+
 // Báo lỗi (throw) khi trình duyệt chặn lưu trữ, để giao diện nói cho người dùng biết.
 export function loadStore(storage = window.localStorage) {
   const raw = storage.getItem(STORAGE_KEY)
   if (raw === null) return emptyStore()
+  let store = null
   try {
-    const store = JSON.parse(raw)
-    if (isValidStore(store)) return store
+    store = JSON.parse(raw)
   } catch {
-    // Không đọc được, xử lý như dữ liệu lạ ở dưới.
+    // Không đọc được, xử lý như dữ liệu hỏng ở dưới.
   }
-  // Dữ liệu hỏng hoặc sai cấu trúc: giữ bản sao, không trộn vào hồ sơ đo thật.
+  if (isValidStore(store)) return store
+  // Dữ liệu cũ hoặc hỏng: giữ bản sao, không trộn vào hồ sơ đo thật.
   storage.setItem(`${STORAGE_KEY}.ban-sao`, raw)
-  return emptyStore()
+  return store?.schemaVersion === FREQUENCY_SCHEMA && isMap(store.users) ? fromFrequencySchema(store) : emptyStore()
 }
 
 export function saveStore(store, storage = window.localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify({ ...store, updatedAt: new Date().toISOString() }))
 }
 
-// Một lần hẹn. Âm và mức bắt đầu được chép lại lúc hẹn, nên sửa hồ sơ sau đó không làm đổi chuông đã hẹn.
+// Một lần hẹn. Mức bắt đầu được chép lại lúc hẹn, nên sửa hồ sơ sau đó không làm đổi chuông đã hẹn.
 // rangAt: lúc âm thật sự bắt đầu phát, null nếu chưa phát được.
 const idle = { status: 'idle', triggerAtMs: null, soundToneHz: null, startGain: null, rangAt: null }
 
 const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 
+const newUser = (id, displayLabel) => ({
+  id,
+  displayLabel,
+  profile: null,
+  alarm: { timeHHMM: '07:00', ...idle },
+  quickTest: { ...idle },
+})
+
 export function addUser(store, displayLabel) {
   const id = newId('u')
-  const user = {
-    id,
-    displayLabel: displayLabel.trim(),
-    profile: null,
-    alarm: { timeHHMM: '07:00', ...idle },
-    quickTest: { ...idle },
-  }
-  return { ...store, activeUserId: id, users: { ...store.users, [id]: user } }
+  return { ...store, activeUserId: id, users: { ...store.users, [id]: newUser(id, displayLabel.trim()) } }
 }
 
 export const setActiveUser = (store, userId) => ({ ...store, activeUserId: userId })
 
-const updateProfile = (store, userId, profile) => ({
-  ...store,
-  users: { ...store.users, [userId]: { ...store.users[userId], profile } },
-})
-
-export function saveUserProfile(store, userId, { scores, defaultToneHz, volumeLevel, gain, deviceInfo }) {
-  return updateProfile(store, userId, {
-    defaultToneHz,
-    volumeLevel,
-    gain,
-    deviceInfo,
-    testedAt: new Date().toISOString(),
-    trialsPerFreq: REPEATS,
-    scores,
-  })
-}
-
-// Chỉ đổi âm, giữ nguyên số đo.
-export const setDefaultTone = (store, userId, defaultToneHz) =>
-  updateProfile(store, userId, { ...store.users[userId].profile, defaultToneHz })
-
-// Lưu cả thứ tự phát và các lượt đã nghe, để đối chiếu lại được số đếm trong hồ sơ.
-export function addCalibrationSession(store, userId, { trials, heardTurns, counts, volumeLevel, deviceInfo }) {
-  const session = {
-    id: newId('cal'),
-    userId,
-    mode: 'self_test',
-    status: 'completed',
-    stoppedEarly: false,
-    volumeLevel,
-    deviceInfo,
-    createdAt: new Date().toISOString(),
-    trials,
-    heardTurns,
-    counts,
+// result: { level, status, counts, silentHeard, levelGains, device, systemVolume, trials, heardTurns }
+// Hồ sơ giữ kết quả mới nhất. gain là độ lớn thật của mức bắt đầu: mỗi người có thang M1–M4 riêng,
+// nên khi so hai người phải so gain, không so tên mức.
+// calibrationSessions giữ thứ tự phát và các lượt đã nghe, để đối chiếu lại được số đếm.
+export function saveUserProfile(store, userId, { trials, heardTurns, ...result }) {
+  const testedAt = new Date().toISOString()
+  const { outdated, ...user } = store.users[userId]
+  const profile = { ...result, gain: result.levelGains[result.level], toneHz: TONE_HZ, trialsPerLevel: REPEATS, testedAt }
+  const session = { id: newId('cal'), userId, mode: 'self_test', createdAt: testedAt, trials, heardTurns, ...result }
+  return {
+    ...store,
+    users: { ...store.users, [userId]: { ...user, profile } },
+    calibrationSessions: [...store.calibrationSessions, session],
   }
-  return { ...store, calibrationSessions: [...store.calibrationSessions, session] }
 }
 
 // kind: 'alarm' là giờ đã đặt, 'quickTest' là "Thử sau 5 giây". Hai loại lưu riêng nên không ghi đè nhau.
@@ -137,7 +127,7 @@ const updateAlarm = (store, userId, kind, change) => {
 const armed = ({ profile }, triggerAtMs) => ({
   status: 'armed',
   triggerAtMs,
-  soundToneHz: profile.defaultToneHz,
+  soundToneHz: profile.toneHz,
   startGain: profile.gain,
   rangAt: null,
 })
