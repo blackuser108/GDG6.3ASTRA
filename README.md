@@ -118,7 +118,11 @@ Xem chi tiết kết quả chạy thật, danh sách ca biên đối chiếu và
 
 ## Tech Stack
 
-- **Backend cục bộ:** Node.js 24 (`node:http`, `node:crypto` với `scrypt`, `node:sqlite`).
+- **Backend cục bộ:** Node.js 24 (\
+ode:http\, \
+ode:crypto\ với \scrypt\, \
+ode:sqlite\).
+- **Triển khai web (Vercel):** Vercel Functions (Node.js 24, \pi/index.mjs\) dùng chung \sona/domain.mjs\ + Private Vercel Blob (\@vercel/blob\) với ghi có điều kiện (\ifMatch\).
 - **Frontend:** Vanilla JavaScript, HTML, CSS, Web Audio API.
 - **Bản demo dự phòng:** HTML/CSS/JS tĩnh và `localStorage`.
 - **Kiểm thử:** `node:assert`, `node:test`, Playwright (ngoài repo) và Google Chrome.
@@ -144,13 +148,13 @@ Xem chi tiết kết quả chạy thật, danh sách ca biên đối chiếu và
 ## Pre-existing Code & Templates (MANDATORY)
 
 - Không sử dụng mã sản phẩm viết trước 08:35 ngày 26/12/2026.
-- Chỉ sử dụng API chuẩn của Node.js 24 (`node:http`, `node:sqlite`, `node:crypto`), API chuẩn của trình duyệt, Web Audio API và Playwright (cài ngoài repo) phục vụ kiểm thử E2E.
+- Chỉ sử dụng API chuẩn của Node.js 24 (`node:http`, `node:sqlite`, `node:crypto`), API chuẩn của trình duyệt, Web Audio API, gói `@vercel/blob` (cho adapter triển khai Vercel tại `api/index.mjs`; bản chạy cục bộ `node sona/server.mjs` không cần gói ngoài) và Playwright (cài ngoài repo) phục vụ kiểm thử E2E.
 
 ---
 
 ## Data & Responsibility
 
-- **Lưu trữ cục bộ:** tệp `sona.sqlite` tạo ra khi chạy máy chủ cục bộ nằm riêng trên máy người dùng và **không đẩy lên repository**. Không lưu hay đẩy thông tin cá nhân của người tham gia lên repo công khai; phiếu đo chỉ dùng mã ẩn danh (`P1`–`P4`, `KS01`–`KS10`).
+- **Lưu trữ dữ liệu:** bản cục bộ lưu vào tệp `sona.sqlite` trên máy người dùng và **không đẩy lên repository**; bản deploy Vercel lưu trạng thái ứng dụng trong Private Vercel Blob (`access: private`, chỉ truy cập qua hàm phía máy chủ, không lộ điểm thành viên). Không lưu hay đẩy thông tin cá nhân của người tham gia lên repo công khai; phiếu đo chỉ dùng mã ẩn danh (`P1`–`P4`, `KS01`–`KS10`).
 - **Không thu âm và không chẩn đoán:** Sona **không thu microphone**, **không đo thính lực**, không đưa ra kết luận y tế và **không hiển thị hay tuyên bố số dB ngoài đời**.
 - **Phạm vi kết luận:** kết quả nghe thử và đối chứng chỉ phản ánh khả năng nghe thấy **khi đang thức** dưới đúng điều kiện thiết bị, loa, vị trí và âm lượng lúc đo; **không đảm bảo bạn cùng phòng sẽ ngủ tiếp**.
 - **An toàn sử dụng:** âm phát ngắn ở mức nhỏ, có nút dừng tức thì; dừng ngay nếu có người khó chịu.
