@@ -6,7 +6,7 @@ Cập nhật: 26/12/2026. Phần của Sơn trong Phase 1D (mức phát), chưa 
 - Phiếu đo theo mức phát, 8 trang A4: thử nhanh khoảng cách, 4 tờ tự nghe 22 lượt (P1 đến P4), điều kiện đo trong phòng, trang phiếu 10 lượt cắt làm 4, tờ tổng hợp.
 - 31 ca kiểm tra, toàn bộ là dữ liệu giả lập: 8 ca mức bắt đầu, 12 ca phòng, 6 ca so với chuông thường, 5 ca đếm.
 - Các ca chọn tần số, gợi ý âm và xử lý hòa của bản trước đã được thay.
-- Đã merge `main` (a317240), không sửa file nào của `main`.
+- Đã merge `main` (5d259d8), không sửa file nào của `main`.
 
 ## Lệnh chạy
 - `node tests/chon-am/run.mjs` (đã thử với Node 24.20.0, không cần cài gói nào)
@@ -26,7 +26,7 @@ Cập nhật: 26/12/2026. Phần của Sơn trong Phase 1D (mức phát), chưa 
 
 ## Cần xác nhận
 - Hồ sơ phải lưu mức phát thật, vì M1 đến M4 của mỗi người nằm quanh mức vừa đủ nghe riêng. So hai người theo tên mức sẽ sai (ca R11).
-- `docs/T-003-data-schema.md` vẫn mô tả bản tần số.
+- `docs/T-003-data-schema.md` và `sona/domain.mjs` trên `main` vẫn theo bản tần số, nên chưa nối được với bộ ca này.
 
 ## AI Usage
 | Công cụ | Dùng cho |
