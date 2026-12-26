@@ -403,6 +403,7 @@ export function create(path = defaultDbPath, clock = Date.now) {
   const files = {
     '/': ['index.html', 'text/html'],
     '/app.js': ['app.js', 'text/javascript'],
+    '/intro.js': ['intro.js', 'text/javascript'],
     '/style.css': ['style.css', 'text/css']
   }
 

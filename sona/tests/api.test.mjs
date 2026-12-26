@@ -324,6 +324,10 @@ test('security headers on / and /api, query string static files, and UTF-8 body 
     assert.equal(appJs.status, 200)
     assertSecurityHeaders(appJs.headers, 'GET /app.js?t=1')
 
+    const introJs = await fetch(`${env.baseUrl}/intro.js`)
+    assert.equal(introJs.status, 200)
+    assertSecurityHeaders(introJs.headers, 'GET /intro.js')
+
     const apiRes = await env.client().call({ op: 'state' })
     assert.equal(apiRes.status, 401)
     assertSecurityHeaders(apiRes.headers, 'POST /api')

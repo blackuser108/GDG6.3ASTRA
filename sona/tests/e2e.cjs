@@ -84,6 +84,8 @@ function attachErrorListeners(page, label) {
 
 async function createUserContext(browser, label, initScript = EAR_INIT_SCRIPT) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  // Intro chạy một lần mỗi phiên: đánh dấu đã xem để các ca nghiệp vụ không phải chờ.
+  await context.addInitScript(() => sessionStorage.setItem('sona-intro', '1'));
   if (initScript) await context.addInitScript(initScript);
   const page = await context.newPage();
   attachErrorListeners(page, label);

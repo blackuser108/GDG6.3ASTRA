@@ -100,7 +100,7 @@ Sau đó mở trình duyệt tới `http://127.0.0.1:4317`.
 npm run build
 ```
 
-Lệnh này tạo thư mục `public/` chỉ gồm giao diện tĩnh (`index.html`, `app.js`, `style.css` và `assets/` chứa font tự lưu + SVG Figma), tách hẳn khỏi mã backend, tài liệu và kiểm thử.
+Lệnh này tạo thư mục `public/` chỉ gồm giao diện tĩnh (`index.html`, `app.js`, `intro.js`, `style.css` và `assets/` chứa font tự lưu + SVG Figma), tách hẳn khỏi mã backend, tài liệu và kiểm thử.
 
 ### 3. Chạy kiểm thử tự động
 

@@ -585,3 +585,17 @@ button.ring-ack-btn:hover:not(:disabled) { background: #c1f88f; border-color: va
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none } }
 @media (forced-colors: active) { [aria-current] { outline: 2px solid Highlight } }
+
+/* Motion intro (intro.js): phủ màu ngay lần vẽ đầu, rồi canvas tiếp quản */
+html[data-intro=load]::before {
+  content: ""; position: fixed; inset: 0; z-index: 90;
+  background: linear-gradient(var(--cyan), #93ecec 12%, var(--lime) 34%, var(--lime) 66%, #93ecec 88%, var(--cyan));
+}
+.intro-canvas { position: fixed; inset: 0; z-index: 91; width: 100%; height: 100% }
+.intro-skip {
+  position: fixed; z-index: 92; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  min-height: 44px; padding: 10px 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 1, 46, 0.82); color: var(--white); font-size: 14px; font-weight: 600;
+}
+button.intro-skip:hover:not(:disabled) { background: var(--navy) }
+.intro-skip:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px }

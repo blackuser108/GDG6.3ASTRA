@@ -6,7 +6,7 @@
   },
   "scripts": {
     "start": "node sona/server.mjs",
-    "build": "node -e \"const fs=require('node:fs');fs.rmSync('public',{recursive:true,force:true});fs.mkdirSync('public',{recursive:true});for(const f of ['index.html','app.js','style.css'])fs.copyFileSync('sona/'+f,'public/'+f);fs.cpSync('sona/assets','public/assets',{recursive:true});\"",
+    "build": "node -e \"const fs=require('node:fs');fs.rmSync('public',{recursive:true,force:true});fs.mkdirSync('public',{recursive:true});for(const f of ['index.html','app.js','intro.js','style.css'])fs.copyFileSync('sona/'+f,'public/'+f);fs.cpSync('sona/assets','public/assets',{recursive:true});\"",
     "test": "node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs",
     "test:vercel": "node --test sona/tests/vercel-api.test.mjs",
     "test:all": "npm test && npm run test:vercel && node demos/tests/core.cjs"
