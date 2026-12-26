@@ -3,6 +3,11 @@
 const sum = (numbers) => numbers.reduce((total, n) => total + n, 0)
 const others = (row, setterId) => Object.keys(row).filter((id) => id !== setterId).map((id) => row[id])
 
+export function computeUserCounts(trials, heardTurns, freqList) {
+  const heardAt = (freqHz) => trials.filter((trial) => trial.freqHz === freqHz && heardTurns.includes(trial.turn)).length
+  return Object.fromEntries(freqList.map((freqHz) => [freqHz, heardAt(freqHz)]))
+}
+
 export function computeCounts(trials, responses, participants) {
   const counts = {}
   for (const { turn, sampleId } of trials) {
@@ -14,6 +19,7 @@ export function computeCounts(trials, responses, participants) {
 
 export function selectBestSound(counts, setterId, soundCatalog) {
   const ranked = soundCatalog
+    .filter(({ id }) => id !== 'NORMAL')
     .map(({ id, gain }, order) => {
       const peers = others(counts[id], setterId)
       // Thứ tự so sánh: tổng, rồi bốn mức xử lý hòa. Nhỏ hơn thì tốt hơn.
@@ -26,6 +32,33 @@ export function selectBestSound(counts, setterId, soundCatalog) {
   return { candidateSampleId: best?.id ?? null, tieBreakStep: step || null }
 }
 
+export function computeRoomRecommendation({ users, rooms, soundCatalog }, { roomId, userId }) {
+  const peers = Object.values(rooms[roomId].memberships)
+    .filter((member) => member.status === 'joined' && member.userId !== userId)
+    .map((member) => member.userId)
+  const comparedPeerIds = peers.filter((id) => users[id].profile)
+  const missingProfilePeerIds = peers.filter((id) => !users[id].profile)
+
+  const samples = soundCatalog.filter(({ id }) => id !== 'NORMAL')
+  const counts = Object.fromEntries(samples.map(({ id, freqHz }) =>
+    [id, Object.fromEntries([userId, ...comparedPeerIds].map((member) => [member, users[member].profile.scores[freqHz]]))]))
+  const total = (freqHz) => sum(comparedPeerIds.map((id) => users[id].profile.scores[freqHz]))
+
+  const savedHz = users[userId].profile.defaultToneHz
+  const { candidateSampleId } = selectBestSound(counts, userId, soundCatalog)
+  const bestHz = samples.find(({ id }) => id === candidateSampleId)?.freqHz ?? null
+  // Chỉ gợi ý đổi khi thấp hơn hẳn âm đang lưu.
+  const recommendedToneHz = bestHz !== null && total(bestHz) >= total(savedHz) ? savedHz : bestHz
+  return {
+    recommendedToneHz,
+    peerTotalScore: recommendedToneHz === null ? null : total(recommendedToneHz),
+    peerMaxTotal: 5 * comparedPeerIds.length,
+    fallbackToNormal: bestHz === null,
+    comparedPeerIds,
+    missingProfilePeerIds,
+  }
+}
+
 export function verifyAgainstNormal(counts, candidateId, setterId) {
   const saved = counts[candidateId]
   const normal = counts.NORMAL
@@ -34,17 +67,4 @@ export function verifyAgainstNormal(counts, candidateId, setterId) {
     saved[setterId] >= normal[setterId] &&
     sum(others(saved, setterId)) < sum(others(normal, setterId))
   return { passed, finalSoundId: passed ? candidateId : 'NORMAL' }
-}
-
-export function suggestForRoom({ userId, room, profiles, soundCatalog }) {
-  const missingIds = room.members.filter((id) => !profiles[id])
-  if (missingIds.length || room.members.length < 2) return { suggestedSampleId: null, missingIds }
-
-  const counts = Object.fromEntries(
-    soundCatalog.map(({ id }) => [id, Object.fromEntries(room.members.map((member) => [member, profiles[member].counts[id]]))]))
-  const total = (sampleId) => sum(others(counts[sampleId], userId))
-  const savedTotal = total(profiles[userId].savedSampleId)
-  const { candidateSampleId } = selectBestSound(counts, userId, soundCatalog)
-  if (candidateSampleId === null || total(candidateSampleId) >= savedTotal) return { suggestedSampleId: null, savedTotal, missingIds }
-  return { suggestedSampleId: candidateSampleId, savedTotal, suggestedTotal: total(candidateSampleId), missingIds }
 }
