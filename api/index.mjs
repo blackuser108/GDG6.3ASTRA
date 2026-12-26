@@ -1,6 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob'
+import { get, head, put, BlobPreconditionFailedError } from '@vercel/blob'
 import { check, eligible, profile, recommendRoom, phase, tones } from '../sona/domain.mjs'
 
 const random = () => randomBytes(32).toString('hex')
@@ -60,16 +60,26 @@ function isConflictError(err, etag) {
 export function createBlobStore(pathname = stateKey) {
   return {
     async load() {
-      const res = await get(pathname, { access: 'private', useCache: false })
+      const res = await get(pathname, {
+        access: 'private',
+        useCache: false,
+        headers: { 'Accept-Encoding': 'identity' }
+      })
       if (!res || res.statusCode !== 200) return { data: emptyState(), etag: null }
       const raw = await new Response(res.stream).json()
-      return { data: normalizeState(raw), etag: res.blob.etag }
+      let etag = res.blob.etag || ''
+      if (!etag || /^W\//i.test(etag)) {
+        const meta = await head(pathname)
+        etag = meta.etag
+      }
+      return { data: normalizeState(raw), etag }
     },
     async save(data, etag) {
       const options = {
         access: 'private',
         addRandomSuffix: false,
-        contentType: 'application/json',
+        contentType: 'application/octet-stream',
+        cacheControlMaxAge: 60,
         ...(etag ? { allowOverwrite: true, ifMatch: etag } : { allowOverwrite: false })
       }
       const res = await put(pathname, JSON.stringify(data), options)
