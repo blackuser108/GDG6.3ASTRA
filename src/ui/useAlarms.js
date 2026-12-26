@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { alarmPhase, ringGain } from '../logic/alarm.js'
 import { openOutput } from '../audio/player.js'
 import { createAlarmPlayer } from '../audio/alarm-player.js'
-import { cancelAlarm, markRinging, stopAlarm } from '../data/store.js'
+import { cancelAlarm, markRinging, markSilent, stopAlarm } from '../data/store.js'
 
 const LOCK = 'sona.alarm'
 
@@ -27,7 +27,7 @@ export function useAlarms(store, commit) {
   const ready = audioOn && owner
   const pending = pendingAlarms(store)
   const latest = useRef(null)
-  latest.current = { pending, ready, commit }
+  latest.current = { pending, ready, owner, commit }
 
   // Mở hai tab thì chỉ một tab phát chuông. Tab nào được bấm hẹn giờ hoặc bật âm sau cùng thì giữ quyền.
   useEffect(() => {
@@ -66,7 +66,7 @@ export function useAlarms(store, commit) {
   useEffect(() => {
     const worker = new Worker(new URL('../audio/ticker.worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = () => {
-      const { pending, ready, commit } = latest.current
+      const { pending, ready, owner, commit } = latest.current
       const time = Date.now()
       const playing = player.current?.ids() ?? []
       // Chuông đã được tắt ở tab khác, hoặc tab khác vừa giữ quyền phát.
@@ -78,6 +78,8 @@ export function useAlarms(store, commit) {
           player.current.start(alarm.id, { hz: alarm.soundToneHz, startGain: alarm.startGain })
           commit((s) => markRinging(s, alarm.user.id, alarm.kind, time))
         }
+        // Tab này giữ quyền phát mà chưa bật được âm thì không tab nào đang kêu.
+        if (phase === 'ringing' && owner && !ready && alarm.soundAt) commit((s) => markSilent(s, alarm.user.id, alarm.kind))
       }
       player.current?.tick()
       if (pending.length) setNow(time)
@@ -118,8 +120,8 @@ export function useAlarms(store, commit) {
     cancel: (alarm) => commit((s) => cancelAlarm(s, alarm.user.id, alarm.kind)),
     heard(alarm) {
       const stoppedAt = Date.now()
-      // Chuông đang phát ở tab khác thì tính mức theo thời gian đã reo. Chưa phát được âm thì để trống.
-      const elsewhere = alarm.rangAt ? ringGain(alarm.startGain, (stoppedAt - alarm.rangAt) / 1000) : null
+      // Chuông đang phát ở tab khác thì tính mức theo thời gian đã phát. Đang im thì để trống.
+      const elsewhere = alarm.soundAt ? ringGain(alarm.startGain, (stoppedAt - alarm.soundAt) / 1000) : null
       finish(alarm, 'heard', { stoppedAt, stoppedGain: player.current?.stop(alarm.id) ?? elsewhere })
     },
   }

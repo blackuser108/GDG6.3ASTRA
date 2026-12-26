@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CEILING_GAIN, alarmPhase, formatCountdown, isTomorrow, nextTrigger, ringGain } from '../../src/logic/alarm.js'
 import {
-  addUser, cancelAlarm, loadStore, markRinging, saveStore, saveUserProfile, scheduleAlarm, scheduleQuickTest, stopAlarm,
+  addUser, cancelAlarm, loadStore, markRinging, markSilent, saveStore, saveUserProfile, scheduleAlarm, scheduleQuickTest, stopAlarm,
 } from '../../src/data/store.js'
 
 const at = (...args) => new Date(...args).getTime()
@@ -62,6 +62,21 @@ test('Thử nhanh không đụng giờ đã đặt, hai hồ sơ không đụng 
   assert.equal(s.users[p2].alarm.status, 'idle')
   assert.equal(s.users[p2].alarm.timeHHMM, '06:45')
   assert.equal(s.alarmLogs.length, 1)
+})
+
+test('Chuông bị ngắt giữa chừng thì biết là đang im, phát lại thì tính từ lúc phát lại', () => {
+  const { store, p1 } = twoUsers()
+  let s = markRinging(scheduleAlarm(store, p1, { timeHHMM: '05:30', triggerAtMs: 5000 }), p1, 'alarm', 5100)
+  assert.equal(s.users[p1].alarm.soundAt, 5100)
+  s = markSilent(s, p1, 'alarm')
+  assert.equal(s.users[p1].alarm.soundAt, null)
+  s = markRinging(s, p1, 'alarm', 20_000)
+  assert.equal(s.users[p1].alarm.soundAt, 20_000)
+  // Giờ tự dừng vẫn tính từ lần phát đầu.
+  assert.equal(s.users[p1].alarm.rangAt, 5100)
+  const cancelled = cancelAlarm(s, p1, 'alarm')
+  assert.equal(markRinging(cancelled, p1, 'alarm', 30_000), cancelled)
+  assert.equal(markSilent(cancelled, p1, 'alarm'), cancelled)
 })
 
 test('Phản hồi được lưu đủ và chỉ ghi một lần dù hai tab cùng gọi', () => {

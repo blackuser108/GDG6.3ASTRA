@@ -35,7 +35,7 @@ Sản phẩm dự thi MiniHack 2026 của nhóm GDG6.3ASTRA.
 
 1. **Tự nghe thử.** Bạn chỉnh tới mức vừa đủ nghe. Sona phát bốn mức quanh đó, mỗi mức 5 lượt, trộn thêm 2 lượt im lặng để phát hiện bấm theo cảm tính. Mức bắt đầu là mức nhỏ nhất bạn nghe từ 4/5 lượt mà mọi mức to hơn cũng đạt.
 2. **Báo thức to dần.** Chuông bắt đầu từ mức của bạn, to dần trong 30 giây tới một mức trần cố định. Bấm **Đã nghe** thì dừng, không ai bấm thì tự dừng sau 60 giây.
-3. **Phòng.** Sona cho biết bao nhiêu bạn có mức bắt đầu nhỏ hơn hoặc bằng mức của bạn. Con số chỉ hiện khi có từ 3 bạn cùng phòng, tất cả đồng ý chia sẻ, và đo cùng thiết bị, cùng âm lượng máy. Sona không nêu tên ai.
+3. **Phòng.** Sona cho biết bao nhiêu bạn có mức bắt đầu nhỏ hơn hoặc bằng mức của bạn. Con số chỉ hiện khi có từ 3 bạn cùng phòng, các bạn đó đều đồng ý chia sẻ, và cả phòng đo cùng thiết bị, cùng âm lượng máy. Sona không nêu tên ai.
 4. **Thử trong phòng.** Một máy phát 10 lượt: 5 lượt ở mức của bạn, 5 lượt chuông thường, thứ tự ngẫu nhiên. Từng người nhập riêng, đủ người mới hiện kết quả.
 
 ### Trước và sau
@@ -55,14 +55,13 @@ Sản phẩm dự thi MiniHack 2026 của nhóm GDG6.3ASTRA.
 
 ## How to Run
 
-- **Cần có:** Node.js 20.19 trở lên trong dòng 20, hoặc từ 22.12 (đã thử trên 24.20.0), Git và Chrome.
+- **Cần có:** Node.js 24 (đã thử trên 24.20.0), Git và Chrome.
 - **File `.env`:** không cần, vì không có API key.
-- **Link chạy thử:** không có, ứng dụng chạy trên máy của bạn.
+- **Link chạy thử:** bản dự thi chưa có link, ứng dụng chạy trên máy của bạn.
 
 ```bash
 git clone https://github.com/blackuser108/GDG6.3ASTRA.git
 cd GDG6.3ASTRA
-git switch app/nghe-thu-ho-so
 npm install
 npm run dev
 ```
@@ -97,7 +96,10 @@ Các bài kiểm thử dùng **số giả lập** để kiểm tra luật tính,
 | `src/`, `tests/` | **Sản phẩm dự thi** và kiểm thử |
 | `docs/` | Phiếu đo để in và ghi chú từng phần. `T-003-data-schema.md` là thiết kế dữ liệu ban đầu, phần hồ sơ đã khác, xem [status-phase-1.md](docs/status-phase-1.md) |
 | `demos/` | Các bản mẫu V1, V2, V3 làm trong ngày thi. Bản mẫu chọn âm theo tần số, sản phẩm không còn làm cách này |
-| `sona/` | Thử nghiệm máy chủ có đăng nhập, cũng theo tần số. Sản phẩm không dùng |
+| `sona/`, `api/`, `vercel.json` | Bản máy chủ do Long và Dũng làm trong ngày thi, xem ngay dưới. Không thuộc bản dự thi |
+| `docs/qa/` | Phiếu đo và báo cáo kiểm thử của bản máy chủ |
+
+**Về bản máy chủ:** Long và Dũng xây một ứng dụng hoàn chỉnh có tài khoản, mật khẩu băm bằng `scrypt`, phiên đăng nhập và phòng dùng chung, lưu bằng SQLite khi chạy trên máy hoặc Vercel Blob khi đưa lên web, kèm bộ kiểm thử riêng. Bản này chọn âm theo tần số, là hướng nhóm theo trước khi chuyển sang mức phát, nên nhóm không nộp nó làm sản phẩm dự thi. Phần tài khoản và máy chủ là nền để sau này mỗi người dùng máy của mình. Muốn xem thì mở https://sona-v3-liard.vercel.app, hoặc chạy `node sona/server.mjs` rồi mở http://127.0.0.1:4317. Kết quả kiểm thử ở [docs/qa/qa-report.md](docs/qa/qa-report.md).
 
 Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người đều nghe được cả bốn tần số, nên không có gì để so.
 
@@ -108,7 +110,7 @@ Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người 
 | Claude Code (Claude Opus 5.6) | Viết phần lớn code, kiểm thử và tài liệu của sản phẩm trong `src/`, `tests/`, `docs/`, gồm cả README này và phiếu đo. Chạy thử trong trình duyệt và đo tín hiệu âm thanh. Hỗ trợ lập kế hoạch |
 | Codex | **[Nhóm xác nhận: dùng vào việc gì, hoặc xóa dòng này]** |
 | Antigravity | **[Nhóm xác nhận: dùng vào việc gì, hoặc xóa dòng này]** |
-| Công cụ dùng cho `demos/`, `sona/`, `docs/T-003-data-schema.md`, thiết kế và slide | **[Long, Dũng, Thảo điền]** |
+| Công cụ dùng cho `demos/`, `sona/`, `api/`, `docs/qa/`, `docs/T-003-data-schema.md`, thiết kế và slide | **[Long, Dũng, Thảo điền]** |
 
 - **Phần của nhóm:** chọn bài toán, quyết định phạm vi và luật, nghe thử bằng tai, đổi hướng từ tần số sang mức phát.
 - **AI trong sản phẩm:** không có. Mọi kết quả tính bằng luật cố định viết bằng JavaScript, xem `src/logic/`.
@@ -117,10 +119,11 @@ Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người 
 
 - **Code viết trước giờ thi:** không có. Commit đầu tiên lúc 08:23 ngày 26/12/2026 chỉ tạo repo với một dòng tên trong README. Code của sản phẩm bắt đầu từ commit `5ca2580` lúc 11:34.
 - **Template:** không dùng.
-- **Thư viện:** [React và React DOM](https://react.dev), [Vite](https://vite.dev), [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react), [Tailwind CSS và @tailwindcss/vite](https://tailwindcss.com). Phiên bản ghi trong `package.json`.
+- **Thư viện:** [React và React DOM](https://react.dev), [Vite](https://vite.dev), [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react), [Tailwind CSS và @tailwindcss/vite](https://tailwindcss.com). Phiên bản ghi trong `package.json`. Riêng bản máy chủ dùng thêm [@vercel/blob](https://vercel.com/docs/vercel-blob).
 - **Chép từ bản mẫu của chính nhóm** (`demos/sona-profile.html`): hình logo, CSS mặt đồng hồ, bảng màu. Bố cục cũng theo bản mẫu đó.
 - **Theo ý tưởng của bản mẫu, viết lại code:** 2 lượt im lặng, luật phòng và chia sẻ, luật tự dừng và lỡ giờ của báo thức.
-- **UI kit, bộ icon, file âm thanh có sẵn:** không dùng. Âm được tạo trực tiếp trong trình duyệt.
+- **Riêng giao diện bản máy chủ** (`sona/assets/`): font mã nguồn mở Be Vietnam Pro, Outfit, JetBrains Mono (Google Fonts, SIL OFL 1.1) và hình SVG từ bản thiết kế Figma của Thảo.
+- **UI kit, bộ icon, file âm thanh có sẵn:** bản dự thi không dùng. Âm được tạo trực tiếp trong trình duyệt.
 
 ## Data & Responsibility
 
@@ -134,6 +137,7 @@ Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người 
 
 **Giới hạn**
 - Chỉ đo khi đang thức, chưa kiểm chứng khi ngủ. Mỗi mức 5 lượt đủ để sàng lọc, chưa đủ để kết luận khoa học.
+- Nếu không ai bấm, sau 30 giây chuông của Sona to bằng chuông thường. Thử trong phòng chỉ đo mức bắt đầu, không đo đoạn to dần.
 - Mức phát là độ lớn tín hiệu, không phải độ to ngoài đời. Đổi loa, âm lượng máy hoặc chỗ đặt máy thì phải đo lại.
 - Chuông chỉ reo khi tab còn mở và máy không ngủ. Tải lại trang thì phải bấm một lần để bật lại âm. **Đừng dùng Sona làm báo thức duy nhất** cho việc quan trọng.
 - Sona không phải bài kiểm tra thính lực.

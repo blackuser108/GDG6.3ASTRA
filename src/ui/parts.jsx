@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LEVELS, MAX_STEP, REPEATS, stepForGain } from '../logic/levels.js'
 
 const base = 'rounded-xl border px-4 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 '
@@ -22,12 +22,23 @@ export const ErrorNote = ({ children }) => (
 
 export const Actions = ({ children }) => <div className="mt-6 flex flex-wrap gap-3">{children}</div>
 
+// Hai cú bấm cách nhau ít hơn mức này được coi là nhấn đúp.
+export const DOUBLE_CLICK_MS = 400
+
 // Mỗi màn hình đưa con trỏ về tiêu đề, để người dùng bàn phím và trình đọc màn hình biết đã đổi màn.
 export function Screen({ tag, title, children }) {
   const heading = useRef(null)
+  const [shownAt] = useState(() => performance.now())
+  // Nhấn đúp một nút làm đổi màn thì cú bấm thứ hai rơi vào nút khác vừa hiện đúng chỗ đó, ví dụ hẹn giờ
+  // xong bị hủy ngay. Màn vừa hiện chưa ai kịp đọc, nên bỏ qua mọi cú bấm trong khoảng ngắn này.
+  const ignoreEarlyClick = (e) => {
+    if (e.timeStamp - shownAt > DOUBLE_CLICK_MS) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
   useEffect(() => heading.current.focus({ preventScroll: true }), [])
   return (
-    <section className="m-auto w-full max-w-[620px]">
+    <section className="m-auto w-full max-w-[620px]" onClickCapture={ignoreEarlyClick}>
       <div className="text-[13px] font-semibold tracking-[1.6px] text-teal uppercase">{tag}</div>
       <h1 ref={heading} tabIndex={-1} className="my-3 text-[clamp(32px,3vw,48px)] leading-[1.14] font-bold tracking-[-0.045em] wrap-anywhere">
         {title}
