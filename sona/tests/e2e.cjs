@@ -162,7 +162,7 @@ async function checkMeasureViewMobile(page) {
       false,
       `measureView @ 390x844: horizontal overflow (${report.scrollWidth} > ${report.innerWidth})`
     );
-    for (const label of ['Nghe to', 'Nghe vừa', 'Nghe nhỏ', 'Không nghe', 'Nghe lại', 'Dừng ngay']) {
+    for (const label of ['Rất rõ', 'Nghe rõ', 'Nghe khẽ', 'Không nghe', 'Nghe lại', 'Dừng ngay']) {
       const btn = report.buttons.find(b => b.text.includes(label));
       assert.ok(btn, `measureView @ 390x844: missing button "${label}"`);
       assert.ok(btn.width >= 24 && btn.height >= 24, `measureView "${label}" target < 24px (${Math.round(btn.width)}x${Math.round(btn.height)})`);

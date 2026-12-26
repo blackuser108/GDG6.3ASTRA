@@ -2,6 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const tones = [800, 1200, 1800, 2400];
+const toneNames = {800:'Trầm', 1200:'Trung trầm', 1800:'Trung thanh', 2400:'Thanh'};
 const view = $('#view'), dialog = $('#dialog'), notice = $('#notice');
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('sona-ui') : null;
 let state, page = 'alarm', roomId, once, checkedHz, enableSound = false;
@@ -296,7 +297,7 @@ function measureView() {
       el('p', {class:'m-aside-desc'}, 'Tần số Hz và 2 lượt im lặng kiểm chứng đều được ẩn hoàn toàn để kết quả phản hồi khách quan nhất.')),
     box('m-aside-mascot', assetImg('soni-listening.svg', 76),
       box('', el('strong', {}, 'Soni đang lắng nghe'),
-        el('p', {}, 'Chọn 1 trong 4 mức: Nghe to, Nghe vừa, Nghe nhỏ hoặc Không nghe. Chưa rõ thì bấm Nghe lại.'))),
+        el('p', {}, 'Chọn 1 trong 4 mức: Rất rõ, Nghe rõ, Nghe khẽ hoặc Không nghe. Chưa rõ thì bấm Nghe lại.'))),
     box('m-req-list',
       ...[
         ['01', 'Ẩn tên mẫu / tần số Hz'],
@@ -324,16 +325,16 @@ function measureView() {
       el('progress', {max:22, value:done, 'aria-label':'Tiến độ nghe thử'}),
       el('div', {id:'trial-grid', 'aria-hidden':'true'}, ...cells),
       box('grid-legend',
-        box('legend-item', el('i', {class:'leg-box leg-loud'}), el('span', {}, '3 Nghe to')),
-        box('legend-item', el('i', {class:'leg-box leg-mid'}), el('span', {}, '2 Nghe vừa')),
-        box('legend-item', el('i', {class:'leg-box leg-soft'}), el('span', {}, '1 Nghe nhỏ')),
+        box('legend-item', el('i', {class:'leg-box leg-loud'}), el('span', {}, '3 Rất rõ')),
+        box('legend-item', el('i', {class:'leg-box leg-mid'}), el('span', {}, '2 Nghe rõ')),
+        box('legend-item', el('i', {class:'leg-box leg-soft'}), el('span', {}, '1 Nghe khẽ')),
         box('legend-item', el('i', {class:'leg-box leg-no'}), el('span', {}, '– Không nghe')),
         box('legend-item', el('i', {class:'leg-box leg-now'}), el('span', {}, '▶ Hiện tại')),
         box('legend-item', el('i', {class:'leg-box leg-todo'}), el('span', {}, '· Chưa tới')))),
     box('measure-actions measure-actions-4',
-      button('answer', 'Nghe to', 'measure-btn level-btn level-3', {disabled:!measuring.ready, 'data-value':'3'}),
-      button('answer', 'Nghe vừa', 'measure-btn level-btn level-2', {disabled:!measuring.ready, 'data-value':'2'}),
-      button('answer', 'Nghe nhỏ', 'measure-btn level-btn level-1', {disabled:!measuring.ready, 'data-value':'1'}),
+      button('answer', 'Rất rõ', 'measure-btn level-btn level-3', {disabled:!measuring.ready, 'data-value':'3'}),
+      button('answer', 'Nghe rõ', 'measure-btn level-btn level-2', {disabled:!measuring.ready, 'data-value':'2'}),
+      button('answer', 'Nghe khẽ', 'measure-btn level-btn level-1', {disabled:!measuring.ready, 'data-value':'1'}),
       button('answer', 'Không nghe', 'measure-btn level-btn level-0', {disabled:!measuring.ready, 'data-value':'0'})));
   return box('measure-shell', aside, body);
 }
@@ -345,19 +346,26 @@ function emptyProfile() {
 function profileView() {
   const p = state.profile;
   if (!p) return emptyProfile();
-  return box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Chọn âm bạn nghe được ít nhất 4 trong 5 lượt.'),
+  return box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Âm cần đạt ít nhất 4/5 lượt để mở khóa. Độ rõ (tối đa 15) giúp phân biệt giữa các âm cùng đạt chuẩn.'),
     tones.map((hz,i) => {
+      const ok = p.scores[i] >= 4;
       const hasLoud = Array.isArray(p.loudness);
-      return box('score',
-        el('span',{},hz + ' Hz'),
-        el('progress',{value:hasLoud ? p.loudness[i] : p.scores[i], max:hasLoud ? 15 : 5, 'aria-label':hz + ' Hz'}),
+      const cls = 'score' + (ok ? ' is-eligible' : ' is-ineligible') + (hz === p.tone ? ' is-active' : '');
+      return box(cls,
+        box('score-label',
+          el('span',{},hz + ' Hz'),
+          el('small',{class:'tone-pitch'},toneNames[hz])),
+        box('score-bars',
+          el('progress',{value:p.scores[i], max:5, 'aria-label':hz + ' Hz'}),
+          hasLoud && el('progress',{class:'clarity-bar', value:p.loudness[i], max:15, 'aria-label':'Độ rõ ' + hz + ' Hz'})),
         box('score-val',
           el('strong',{},p.scores[i] + '/5'),
+          el('small',{class:'score-pill ' + (ok ? 'is-ok' : 'is-locked')}, hz === p.tone ? 'Đang chọn' : ok ? 'Đạt' : 'Chưa đạt'),
           hasLoud && el('small',{class:'loudness-tag'},'rõ ' + p.loudness[i] + '/15')));
     }),
     el('form',{id:'toneForm',class:'stack'},
       el('label',{},'Âm mặc định',el('select',{name:'hz'},tones.map((hz,i) =>
-        el('option',{value:hz,selected:hz === p.tone,disabled:p.scores[i]<4},hz + ' Hz')))),
+        el('option',{value:hz,selected:hz === p.tone,disabled:p.scores[i]<4},hz + ' Hz · ' + toneNames[hz])))),
       row(el('button',{type:'submit',class:'primary'},'Lưu thay đổi'),
         button('measure','Đo lại','',{disabled:active(state.alarm)}))),
     active(state.alarm) && text('Hủy báo thức đang chờ trước khi đo lại.')),

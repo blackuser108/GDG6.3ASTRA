@@ -495,10 +495,26 @@ button.ring-ack-btn:hover:not(:disabled) { background: #c1f88f; border-color: va
 .ring-helper { font-size: 12.5px; color: var(--waikawa); text-align: center }
 
 /* Profile, Rooms, Modals, Notice */
-.score { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: center; gap: 14px }
+.score {
+  display: grid; grid-template-columns: 6.8em minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+}
+.score.is-active { border-color: var(--azure); background: rgba(131, 231, 255, 0.22) }
+.score.is-ineligible { opacity: 0.58 }
+.score.is-ineligible progress::-webkit-progress-value { background: #c5cbe0 }
+.score.is-ineligible progress::-moz-progress-bar { background: #c5cbe0 }
+.score-label { display: flex; flex-direction: column; gap: 2px }
+.tone-pitch { font-size: 11.5px; color: var(--waikawa); line-height: 1.2 }
+.score-bars { display: flex; flex-direction: column; gap: 5px; min-width: 0 }
+progress.clarity-bar { height: 6px }
+progress.clarity-bar::-webkit-progress-value { background: linear-gradient(90deg, var(--magenta) 0%, var(--azure) 100%) }
+progress.clarity-bar::-moz-progress-bar { background: linear-gradient(90deg, var(--magenta) 0%, var(--azure) 100%) }
 .score span, .score strong { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; color: var(--navy) }
-.score-val { display: flex; align-items: baseline; gap: 8px; white-space: nowrap }
-.loudness-tag { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--waikawa) }
+.score-val { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap }
+.score-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; line-height: 1.2 }
+.score-pill.is-ok { background: var(--lime); color: var(--navy); border: 1px solid rgba(11, 110, 79, 0.35) }
+.score-pill.is-locked { background: #e8e9f5; color: var(--waikawa) }
+.loudness-tag { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--waikawa); line-height: 1.2 }
 .member { padding-block: 12px; border-bottom: 1px solid var(--line) }
 .member:last-child { border-bottom: 0 }
 .room-link { width: 100%; justify-content: space-between; text-align: left; border-radius: 14px }
@@ -579,6 +595,7 @@ button.ring-ack-btn:hover:not(:disabled) { background: #c1f88f; border-color: va
   .measure-actions-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .measure-btn { min-height: 52px; font-size: 14.5px; padding: 12px 10px }
   button.replay-btn { width: 100% }
+  .score { grid-template-columns: 5.8em minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px }
   .alarm-head-ring { padding: 20px }
   .alarm-head-ring img[width="104"] { width: 72px; height: 72px }
   .ring-body { padding: 18px }
