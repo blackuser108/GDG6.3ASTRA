@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sona · Bản thử giao diện</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#122541;font:16px/1.55 system-ui,sans-serif}main{display:grid;grid-template-columns:38% 62%;min-height:100vh}aside{background:#101e38;color:white;padding:5vh 4vw;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:25px}header,nav,footer,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}header,nav{width:100%}strong{font-size:27px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}small,label,.eyebrow{font-weight:650;font-size:14px}header small{color:#b4c7e2;font-weight:500}a{color:#006c60;font-weight:600;text-decoration:none}button,select,input{font:inherit;color:inherit;border:1px solid #bdced7;border-radius:12px;background:white;padding:12px 16px;min-width:0}button,select{cursor:pointer}button{font-weight:600}button:hover,select:hover{border-color:#006c60;background:#edf8f4}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e89a50;outline-offset:3px}.primary,.picked,.primary:hover,.picked:hover{background:#006c60;color:white;border-color:#006c60}.primary:hover{background:#005249}.primary{padding:15px 26px}.clock{border:1px solid #325070;border-radius:50%;width:min(23vw,310px);aspect-ratio:1;display:grid;place-content:center;text-align:center;position:relative;background:radial-gradient(circle,#192f50 60%,transparent 60.5%,transparent 65%,#284466 65.5%,transparent 66%)}.clock:before{content:"";position:absolute;inset:9%;border-radius:100%;background:repeating-conic-gradient(#70f0cc 0deg 1deg,transparent 1deg 30deg),repeating-conic-gradient(#608094 0deg .55deg,transparent .55deg 6deg);mask:radial-gradient(circle,transparent 66%,black 66.5%)}.clock svg{margin:auto}.clock b{font-size:clamp(40px,4.4vw,64px);letter-spacing:-.05em;line-height:1.2}.clock small{color:#b4c7e2;margin-top:6px;font-weight:500}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}nav button{background:transparent;border:0;color:#b4c7e2;text-align:left;font-size:15px;padding:12px 8px}nav button:hover,nav [aria-current]{background:#1a3651;color:#70f0cc}nav span{font-size:12px;margin-right:9px;opacity:.85}article{display:flex;flex-direction:column;justify-content:space-between;padding:5vh 6vw;gap:40px}section{width:100%;max-width:620px;margin:auto}h1{font-size:clamp(32px,3.3vw,54px);line-height:1.14;letter-spacing:-.045em;margin:12px 0}p,footer{color:#405d79}p{margin:10px 0 26px}.eyebrow{letter-spacing:1.6px;color:#006c60;text-transform:uppercase;font-size:13px}.note{padding:16px 20px;background:#dff5ec;border-radius:14px;margin:24px 0;color:#09594f;font-size:15px}.row{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 24px}.row label{min-width:0}.row input{width:100%;margin-top:7px;font-weight:500;font-size:17px}select{max-width:100%;font-size:14px}section select{width:100%;margin-top:8px;font-size:16px}.actions{justify-content:flex-start;flex-wrap:wrap;margin-top:24px}footer{font-size:13px;border-top:1px solid #c6d7eb;padding-top:18px}footer button{font-size:13px;white-space:nowrap;padding:7px 12px;background:transparent}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.grid button{padding:12px 0}.big{font-size:clamp(54px,6vw,88px);letter-spacing:-.05em;font-weight:650;font-variant-numeric:tabular-nums}progress{width:100%;accent-color:#006c60}table{border-collapse:collapse;width:100%;text-align:center;font-size:15px;table-layout:fixed;overflow-wrap:anywhere}th,td{padding:12px 2px;border-bottom:1px solid #c6d7eb}tr.best{background:#dff5ec;color:#006c60;font-weight:bold}input[type=time]{font-size:36px;display:block;margin:12px 0;width:100%}.ring{width:100%;font-size:26px}.error{color:#9f3824}h1,button,.note{overflow-wrap:anywhere}
+@media(max-width:880px){main{display:block}aside{padding:16px 5%;gap:14px}.clock{display:none}nav{display:flex;overflow:auto;justify-content:flex-start}nav button{white-space:nowrap;padding:9px}article{padding:24px 5%;gap:32px}article header{flex-wrap:wrap}select{padding:10px}.row input{padding:10px}.row{gap:8px}footer{align-items:flex-start}}
+h1:focus{outline:none}</style>
+<main><aside><header><strong><svg width="29" height="30" aria-hidden="true" viewBox="0 0 30 30"><path stroke="#70f0cc" stroke-linecap="round" stroke-width="3" d="M2 12v6M7 7v16M12 2v26M17 9v12M22 5v20M27 12v6"/></svg>Sona</strong><small>MiniHack 2026</small></header>
+<div class="clock"><svg width="58" height="32" viewBox="0 0 58 32" aria-hidden="true"><path stroke="#ffac6b" fill="none" stroke-width="3" stroke-linecap="round" d="M3 29H55M14 29a15 15 0 0 1 30 0M29 3v5M9 10l4 4M49 10l-4 4M3 20l5 2M55 20l-5 2"/></svg><b id="dial">05:30</b><small id="owner">Báo thức của An</small></div>
+<nav aria-label="Xem nhanh màn hình"></nav></aside>
+<article><header><a href="sona-flow.html">← Sơ đồ luồng</a><select id="scenario" aria-label="Kịch bản mẫu"><option>Ví dụ 1 · Chọn âm B</option><option>Ví dụ 2 · Không mẫu nào đạt</option><option>Ví dụ 3 · Thử lại không đạt</option></select></header>
+<section id="screen"></section>
+<footer><span>Demo giao diện · Không phát âm thanh · Dữ liệu mẫu chỉ tồn tại trong tab này.</span><button onclick="reset()">Làm lại</button></footer></article></main>
+<script>
+const $=q=>document.querySelector(q), screenBox=$('#screen'), scenario=$('#scenario')
+const steps=['Thiết lập','Nghe thử','Nhập lượt','Kết quả','Hẹn giờ','Đang reo']
+let names,who,time,timer,round,order,answers,person,choice,sound,feedback
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const name=i=>esc(names[i]), me=()=>name(who)
+const btn=(s,f,c='')=>`<button class="${c}" onclick="${f}">${s}</button>`
+const cta=(s,f)=>btn(s,f,'primary')
+const note=s=>'<div class="note">'+s+'</div>'
+function view(i,title,body,tag=steps[i]){
+ clearInterval(timer)
+ $('#dial').textContent=time
+ $('#owner').textContent='Báo thức của '+names[who]
+ $('nav').innerHTML=steps.map((s,j)=>`<button ${j===i?'aria-current="step"':''} onclick="jump(${j})"><span>0${j+1}</span>${s}</button>`).join('')
+ screenBox.innerHTML=`<div class="eyebrow">0${i+1} / ${tag}</div><h1 tabindex="-1">${title}</h1>${body}`
+ $('h1').focus({preventScroll:true})
+}
+function reset(){names=['An','Bình','Chi'];who=0;time='05:30';feedback='';sound='Chuông thường';setup()}
+function setup(){
+ view(0,'Ai cần dậy sớm?',`<p>Nhập mã của ba người cùng phòng, rồi chọn người sẽ dùng báo thức.</p>
+ <form onsubmit="start(event)"><div class="row">${names.map((n,i)=>`<label>Người 0${i+1}<input maxlength="12" required value="${name(i)}" oninput="$('#user').options[${i}].text=this.value||'Người ${i+1}'"></label>`).join('')}</div>
+ <label>Người đặt chuông<select id="user">${names.map((n,i)=>`<option ${who===i?'selected':''}>${name(i)}</option>`).join('')}</select></label>
+ <div role="alert" class="error"></div>${note('<b>Trước khi nghe thử</b><br>Rút tai nghe, đặt âm lượng thấp và giữ nguyên vị trí laptop. Mỗi người chuẩn bị một tờ giấy riêng.')}
+ <button class="primary">Bắt đầu nghe thử →</button></form>`)
+}
+function start(e){
+ e.preventDefault()
+ const a=[...document.querySelectorAll('form input')].map(x=>x.value.trim())
+ if(a.includes('')||new Set(a.map(x=>x.toLowerCase())).size<3){$('.error').textContent='Nhập đủ ba mã khác nhau.';return}
+ names=a;who=$('#user').selectedIndex;feedback='';jump(1)
+}
+function init(second=false){
+ round=second;person=0
+ if(!second){choice=null;sound='Chuông thường'}
+ order=Array.from({length:second?10:15},(_,i)=>Math.floor(i/5))
+ for(let i=order.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ answers=names.map(()=>new Set())
+}
+function sample(i){
+ const role=(i-who+3)%3
+ const data=round?[[scenario.selectedIndex===2?4:5,1,0],[5,5,5]]:scenario.selectedIndex===1?[[3,0,0],[2,1,0],[0,0,0]]:[[5,5,4],[5,1,0],[2,0,0]]
+ answers[i]=new Set(order.map((k,j)=>order.slice(0,j).filter(v=>v===k).length<data[k][role]?j:-1).filter(j=>j>=0))
+}
+function jump(i){ feedback='';
+ if(i===0)return setup()
+ init()
+ if(i===1)return listen()
+ if(i===2)return entry()
+ names.forEach((_,j)=>sample(j));evaluateRound(i===3)
+ if(i<4)return
+ if(choice){init(true);names.forEach((_,j)=>sample(j));evaluateRound(false)}
+ if(i===4)alarm();else ring()
+}
+scenario.onchange=()=>jump(3)
+function listen(){
+ let n=1
+ view(1,'Lượt <span id="count">1</span> / '+order.length,`<p>Mỗi người ghi riêng số lượt mình nghe thấy. Tên âm sẽ được ẩn đến khi cả ba nhập xong.</p><progress value="1" max="${order.length}"></progress>${note('Mô phỏng nhanh, mỗi lượt kéo dài một giây. Bạn có thể bỏ qua để thử nhập kết quả.')}<div class="actions">${btn('Dừng ngay','stopTest()')}${cta('Bỏ qua →','entry()')}</div>`,round?'Kiểm tra lại':'Nghe thử')
+ timer=setInterval(()=>{if(++n>order.length)return entry();$('#count').textContent=n;$('progress').value=n},1000)
+}
+function stopTest(){view(1,'Đã dừng nghe thử',`<p>Hãy bắt đầu lại vòng này từ lượt đầu tiên.</p>${cta('Thử lại','init(round);listen()')}`)}
+function entry(){
+ view(2,name(person)+' nghe thấy lượt nào?',`<p>Chọn các số đã ghi trên giấy. Nếu không nghe thấy gì, cứ để trống rồi xác nhận.</p><div class="grid">${order.map((_,j)=>`<button aria-pressed="${answers[person].has(j)}" class="${answers[person].has(j)?'picked':''}" onclick="toggle(this,${j})">${j+1}</button>`).join('')}</div><div class="actions">${btn('Điền mẫu','sample(person);entry()')}${cta('Xác nhận →','confirmEntry()')}</div>`,(round?'Kiểm tra lại':'Nhập riêng')+' · '+(person+1)+'/3')
+}
+function toggle(el,j){const a=answers[person];if(a.has(j))a.delete(j);else a.add(j);el.classList.toggle('picked');el.setAttribute('aria-pressed',a.has(j))}
+function confirmEntry(){
+ if(++person===3)return evaluateRound(true)
+ view(2,'Chuyển máy cho '+name(person),'<p>Đã ẩn câu trả lời trước. Chỉ mở khi bạn đã nhận máy.</p>'+cta('Tôi đã sẵn sàng','entry()'))
+}
+function evaluateRound(show){
+ const rows=(round?[choice.label,'Thường']:['A','B','C']).map((label,k)=>{
+ const scores=answers.map(a=>[...a].filter(j=>order[j]===k).length)
+ const others=scores.filter((_,i)=>i!==who)
+ return {label,scores,self:scores[who],total:others[0]+others[1],max:Math.max(...others)}
+ })
+ let reason,selected
+ if(!round){
+ choice=rows.filter(r=>r.self>=4).sort((a,b)=>a.total-b.total||b.self-a.self||a.max-b.max)[0]
+ selected=choice
+ reason=choice?me()+' nghe thấy '+choice.self+'/5 lượt. Trong các mẫu đạt ngưỡng, hai bạn còn lại nghe thấy tổng cộng ít nhất ở mẫu này ('+choice.total+'/10 lượt).':'Không có mẫu nào mà '+me()+' nghe thấy ít nhất 4/5 lượt.'
+ }else{
+ const [a,b]=rows
+ if(a.self<4)reason=me()+' chỉ nghe thấy '+a.self+'/5 lượt, dưới ngưỡng 4/5.'
+ else if(a.self<b.self)reason=me()+' nghe âm '+a.label+' ít hơn chuông thường ('+a.self+' so với '+b.self+' lượt).'
+ else if(a.total>=b.total)reason='Tổng lượt nghe của hai bạn cùng phòng không giảm ('+a.total+' so với '+b.total+').'
+ else {selected=a;reason=me()+' nghe thấy '+a.self+'/5 lượt, ít nhất bằng chuông thường. Tổng lượt của hai bạn giảm từ '+b.total+' xuống '+a.total+'.'}
+ sound=selected?'Âm '+a.label:'Chuông thường'
+ }
+ if(!show)return
+ const next=!round&&choice
+ view(3,selected?(round?'Dùng âm ':'Thử lại âm ')+selected.label:'Giữ chuông thường',`<p>${reason}</p><table><thead><tr><th>Âm</th>${names.map((_,i)=>'<th>'+name(i)+(i===who?' *':'')+'</th>').join('')}<th>Hai bạn</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r===selected?'best':''}"><th>${r.label}</th>${r.scores.map(v=>'<td>'+v+'/5</td>').join('')}<td>${r.total}/10</td></tr>`).join('')}</tbody></table><small>* Người đặt chuông · Số liệu minh họa khi đang thức</small>${note(next?'Vòng sau trộn 5 lượt âm '+choice.label+' với 5 lượt chuông thường.':'Nếu thay đổi vị trí, thiết bị, âm lượng hoặc người cùng phòng, hãy thử lại.')}<div class="actions">${next?cta('Kiểm tra lại','init(true);listen()')+btn('Xem nhanh kết quả','init(true);names.forEach((_,j)=>sample(j));evaluateRound(true)'):cta('Hẹn giờ →','alarm()')}</div>`,round?'Kết quả kiểm tra lại':'Kết quả nghe thử')
+}
+function alarm(){
+ view(4,'Đặt giờ cho '+me(),`<p>${sound} · Giữ tab mở và laptop thức.</p><label>Giờ báo thức<input type="time" required value="${time}" oninput="if(this.value) $('#dial').textContent=time=this.value"></label>${note(feedback||'Giờ đã qua sẽ được tính cho ngày mai.')}<div class="actions">${cta('Hẹn giờ','schedule(false)')}${btn('Thử sau 5 giây','schedule(true)')}</div>`)
+}
+function schedule(fast){
+ if(!$('input').reportValidity())return
+ const now=new Date(),at=new Date()
+ at.setHours(...time.split(':').map(Number),0,0)
+ if(at<=now)at.setDate(at.getDate()+1)
+ if(fast)at.setTime(+now+5000)
+ time=at.toTimeString().slice(0,5)
+ view(4,'Chuông sẽ reo sau',`<div class="big" id="left"></div><p>${sound} · ${time} · ${at.toDateString()===now.toDateString()?'Hôm nay':'Ngày mai'}</p>${note('Giữ tab mở và laptop thức. Bản thử chỉ hiển thị trạng thái reo.')}${btn('Hủy hẹn giờ','alarm()')}`)
+ function tick(){const t=Math.ceil((at-Date.now())/1000);if(t<=0)return ring();$('#left').textContent=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(v=>String(v).padStart(2,'0')).join(':')}
+ timer=setInterval(tick,200);tick()
+}
+function ring(){
+ view(5,'Dậy thôi, '+me()+'!',`<div class="big">${time}</div><p>${sound} · Đang reo (mô phỏng)</p>${btn('Đã nghe','done(true)','primary ring')}<p>Tự dừng sau 60 giây nếu chưa có phản hồi.</p>`)
+ timer=setTimeout(()=>done(false),60000)
+}
+function done(ok){feedback=time+' · '+sound+' · '+(ok?'Đã nghe':'Không phản hồi');view(5,'Đã dừng chuông',note(feedback)+cta('Đặt giờ khác','alarm()'))}
+reset()
+</script></html>
+

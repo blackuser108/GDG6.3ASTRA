@@ -1,1 +1,21 @@
-# GDG6.3ASTRA
+# GDG6.3ASTRA · Sona
+
+Sona giúp người ở chung phòng chọn báo thức cá nhân. **V3 là bản mới nhất.** Mỗi người lưu kết quả nghe thử vào hồ sơ một lần. Khi phòng thay đổi thành viên, Sona dùng lại kết quả đó để gợi ý âm.
+
+## Mở demo
+
+[Tải bộ V3](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer-V3.zip), giải nén và mở **sona-profile.html** bằng Chrome. Chọn **Sơ đồ V3** để xem luồng. Không cần cài đặt.
+
+1. Chọn **Xem hồ sơ**, đổi âm rồi chọn **Phòng mới**.
+2. Mời một bạn, đổi tài khoản ở vùng xanh đậm để nhận lời mời.
+3. Trở lại tài khoản đầu tiên, mở **Báo thức của tôi** và chọn **Thử sau 5 giây**.
+
+| Phiên bản | Tải về | Mở sau khi giải nén | Tài liệu |
+|---|---|---|---|
+| V3 · Hồ sơ dùng lại ở nhiều phòng | [ZIP](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer-V3.zip) | sona-profile.html | [Luồng V3](demos/SONA-V3.md) |
+| V2 · Bốn tài khoản mô phỏng | [ZIP](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer-V2.zip) | sona-room.html | [Luồng V2](demos/SONA-V2.md) |
+| V1 · Ba người chung laptop | [ZIP](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer.zip) | sona-demo.html | Mở sona-flow.html |
+
+Các bản này mô phỏng giao diện bằng dữ liệu mẫu. Chưa phát âm, đo thực tế, đăng nhập hay đồng bộ thiết bị. V3 lưu hồ sơ trong trình duyệt hiện tại. Kết quả nghe khi thức không đảm bảo người khác sẽ ngủ tiếp.
+
+[Ghi chú chung về demo](.shared-memory/README.md)
