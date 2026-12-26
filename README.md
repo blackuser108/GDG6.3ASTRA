@@ -88,7 +88,7 @@ node sona/server.mjs
 
 Sau đó mở trình duyệt tới `http://127.0.0.1:4317`.
 
-- **Live link:** không có link deploy công khai; ứng dụng chạy cục bộ trên `http://127.0.0.1:4317`.
+- **Live link (Vercel production):** https://sona-v3-liard.vercel.app (dùng chung frontend `sona/` + `sona/domain.mjs`, lưu trạng thái qua Vercel Function `api/index.mjs` + Private Vercel Blob; bản demo tĩnh dự phòng cũng mở được tại `/demos/sona-profile.html`).
 
 ### 2. Chạy kiểm thử tự động
 
@@ -108,7 +108,7 @@ node tests/tabs.cjs
 **Bộ kiểm thử QA cho ứng dụng Node V3** (chạy từ thư mục gốc; `e2e.cjs` yêu cầu bản ráp đủ A+B+C và Playwright cài ngoài repo):
 
 ```bash
-node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs
+node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs sona/tests/vercel-api.test.mjs
 node sona/tests/e2e.cjs
 ```
 
@@ -118,11 +118,8 @@ Xem chi tiết kết quả chạy thật, danh sách ca biên đối chiếu và
 
 ## Tech Stack
 
-- **Backend cục bộ:** Node.js 24 (\
-ode:http\, \
-ode:crypto\ với \scrypt\, \
-ode:sqlite\).
-- **Triển khai web (Vercel):** Vercel Functions (Node.js 24, \pi/index.mjs\) dùng chung \sona/domain.mjs\ + Private Vercel Blob (\@vercel/blob\) với ghi có điều kiện (\ifMatch\).
+- **Backend cục bộ:** Node.js 24 (`node:http`, `node:crypto` với `scrypt`, `node:sqlite`).
+- **Triển khai web (Vercel):** Vercel Functions (Node.js 24, `api/index.mjs`) dùng chung `sona/domain.mjs` + Private Vercel Blob (`@vercel/blob`) với ghi có điều kiện (`ifMatch`).
 - **Frontend:** Vanilla JavaScript, HTML, CSS, Web Audio API.
 - **Bản demo dự phòng:** HTML/CSS/JS tĩnh và `localStorage`.
 - **Kiểm thử:** `node:assert`, `node:test`, Playwright (ngoài repo) và Google Chrome.
