@@ -12,8 +12,20 @@ const TAG = 'Thử trong phòng'
 // Chuông reo giữa chừng sẽ làm hỏng lần thử, nên không cho bắt đầu khi sắp tới giờ.
 const QUIET_MS = 10 * 60_000
 
+// Tách riêng để màn chính chỉ mở khi đã có người đặt chuông, kể cả khi hồ sơ đó vừa được lưu ở tab khác.
+export default function RoomTrial(props) {
+  if (props.users.length >= 2 && props.users.some((u) => u.profile)) return <Trial {...props} />
+  return (
+    <Screen key="empty" tag={TAG} title="Cần ít nhất hai người">
+      <p className="text-soft">
+        Cần một người đã tự nghe thử để làm người đặt chuông, và ít nhất một bạn cùng phòng có hồ sơ trên máy này. Bạn cùng phòng chưa cần đo.
+      </p>
+    </Screen>
+  )
+}
+
 // Cả phòng cùng nghe một máy, rồi lần lượt từng người nhập riêng. Đủ người mới tính và lưu.
-export default function RoomTrial({ users, activeUser, history, pending, onTurnChange, onLock, onSave, onRaise }) {
+function Trial({ users, activeUser, history, pending, onTurnChange, onLock, onSave, onRaise }) {
   const setters = users.filter((u) => u.profile)
   const [step, setStep] = useState('setup')
   const [setterId, setSetterId] = useState(activeUser.profile ? activeUser.id : setters[0]?.id)
@@ -44,16 +56,6 @@ export default function RoomTrial({ users, activeUser, history, pending, onTurnC
   }, [])
   useEffect(() => onTurnChange(step === 'running' ? turn : 0), [step, turn])
   useEffect(() => onLock(busy || step === 'running' || step === 'entry'), [step, busy])
-
-  if (!setters.length || users.length < 2) {
-    return (
-      <Screen key="empty" tag={TAG} title="Cần ít nhất hai người">
-        <p className="text-soft">
-          Cần một người đã tự nghe thử để làm người đặt chuông, và ít nhất một bạn cùng phòng có hồ sơ trên máy này. Bạn cùng phòng chưa cần đo.
-        </p>
-      </Screen>
-    )
-  }
 
   const chooseSetter = (id) => {
     const { profile } = users.find((u) => u.id === id)
