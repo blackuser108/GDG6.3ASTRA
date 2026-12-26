@@ -2,7 +2,7 @@
 // Các hàm sửa dữ liệu trả về bản mới, không sửa bản cũ. Tham số storage chỉ để chạy test bằng Node.
 import { FREQUENCIES, REPEATS } from '../logic/listening.js'
 
-export const STORAGE_KEY = 'sona.profiles.v3'
+export const STORAGE_KEY = 'sona.app.v3'
 const SCHEMA_VERSION = '3.0-profile'
 
 const tone = (freqHz) => ({ id: `F${freqHz}`, freqHz, label: `${freqHz} Hz`, gain: 0.15, durationMs: 1000, type: 'sine' })
@@ -55,7 +55,7 @@ export function loadStore(storage = window.localStorage) {
   } catch {
     // Không đọc được, xử lý như dữ liệu lạ ở dưới.
   }
-  // Dữ liệu hỏng hoặc của demo V3 (cùng khóa, khác cấu trúc): giữ bản sao, không trộn vào hồ sơ đo thật.
+  // Dữ liệu hỏng hoặc sai cấu trúc: giữ bản sao, không trộn vào hồ sơ đo thật.
   storage.setItem(`${STORAGE_KEY}.ban-sao`, raw)
   return emptyStore()
 }

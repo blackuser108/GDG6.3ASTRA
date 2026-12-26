@@ -31,7 +31,7 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA.
 
 ## Dữ liệu được lưu thế nào
 
-- Lưu trong localStorage, khóa `sona.profiles.v3`, cấu trúc `3.0-profile` theo T-003 của Dũng.
+- Lưu trong localStorage, khóa `sona.app.v3`, cấu trúc `3.0-profile` theo T-003 của Dũng.
 - `users[id].profile`: số lượt nghe từng mẫu, âm đã chọn, thiết bị, độ lớn phát, âm lượng máy, ngày thử. Mức 1–10 trên màn hình tính ra từ `gain`.
 - `volumeLevel` là âm lượng máy do người dùng tự ghi, để trống nếu không ghi.
 - `calibrationSessions`: thứ tự phát và các lượt đã nghe của những lần thử đã lưu, để đối chiếu lại số đếm.
@@ -45,7 +45,6 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA.
 
 ## Cần biết
 
-- Khóa lưu trùng với demo `sona-profile.html` nhưng khác cấu trúc. Mở demo từ cùng địa chỉ với ứng dụng thì demo báo lỗi. Mở demo bằng file như hướng dẫn trong README thì không sao.
 - Hồ sơ gắn với địa chỉ và cổng. Đổi cổng, đổi trình duyệt thì không thấy hồ sơ cũ.
 - Kết quả chỉ đúng cho lúc đang thức. Sona không đo độ lớn thật của âm phát ra.
 
