@@ -179,6 +179,20 @@ export function create(path = defaultDbPath, clock = Date.now) {
           : {})
       })
       const t = v.trial?.expires > now ? v.trial : null
+      const trialSummary = t && t.by === me
+        ? (() => {
+            const vals = Object.values(t.answers).map(val => (typeof val === 'number' ? val : val ? 2 : 0))
+            const levels = [0, 0, 0, 0]
+            for (const lv of vals) if (lv >= 0 && lv <= 3) levels[lv]++
+            return {
+              hz: t.hz,
+              count: vals.length,
+              heard: vals.some(lv => lv > 0),
+              levels,
+              maxLevel: vals.length ? Math.max(...vals) : 0
+            }
+          })()
+        : null
       return {
         id: v.id,
         title: v.title,
@@ -195,13 +209,7 @@ export function create(path = defaultDbPath, clock = Date.now) {
             by: t.by,
             expires: t.expires,
             replied: Object.hasOwn(t.answers, me),
-            ...(t.by === me
-              ? {
-                  hz: t.hz,
-                  count: Object.keys(t.answers).length,
-                  heard: Object.values(t.answers).some(Boolean)
-                }
-              : {})
+            ...(trialSummary || {})
           }
       }
     }
@@ -334,7 +342,14 @@ export function create(path = defaultDbPath, clock = Date.now) {
           check(me !== t.by, 'Người tạo không tự phản hồi.', 403)
           check(!Object.hasOwn(t.answers, me), 'Bạn đã phản hồi lượt thử này.', 409)
           check(typeof x.heard === 'boolean', 'Phản hồi không hợp lệ.', 400)
-          t.answers[me] = x.heard
+          if (x.level !== undefined) {
+            check(
+              Number.isInteger(x.level) && x.level >= 0 && x.level <= 3 && (x.level > 0) === x.heard,
+              'Mức nghe không hợp lệ.',
+              400
+            )
+          }
+          t.answers[me] = x.level !== undefined ? x.level : (x.heard ? 2 : 0)
         }
         roomsDirty = true
         break

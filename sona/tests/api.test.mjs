@@ -591,3 +591,58 @@ test('4-level measure breaks [5,5,5,5] room tie without leaking peer loudness', 
     await env.close()
   }
 })
+
+test('room trial supports 4-level replies, rejects invalid levels, and keeps peer summary private', async () => {
+  const env = await startTestServer()
+  try {
+    const owner = await registerUser(env, 'tr_owner')
+    const p1 = await registerUser(env, 'tr_p1')
+    const p2 = await registerUser(env, 'tr_p2')
+    const p3 = await registerUser(env, 'tr_p3')
+    const p4 = await registerUser(env, 'tr_p4')
+
+    assert.equal((await owner.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status, 200)
+    const roomId = (await owner.call({ op: 'create', title: 'Trial 4L' })).data.rooms[0].id
+    for (const [client, name] of [[p1, 'tr_p1'], [p2, 'tr_p2'], [p3, 'tr_p3'], [p4, 'tr_p4']]) {
+      const inv = await owner.call({ op: 'invite', room: roomId, target: name })
+      const tok = inv.data.rooms[0].pending[0].token
+      assert.equal((await client.call({ op: 'accept', room: roomId, token: tok })).status, 200)
+    }
+
+    const started = await owner.call({ op: 'trial', room: roomId })
+    assert.equal(started.status, 200)
+    const trialId = started.data.rooms[0].trial.id
+    assert.deepEqual(started.data.rooms[0].trial.levels, [0, 0, 0, 0])
+    assert.equal(started.data.rooms[0].trial.maxLevel, 0)
+
+    // Invalid level values or heard/level mismatch must return 400
+    assert.equal((await p1.call({ op: 'reply', room: roomId, trial: trialId, heard: true, level: 4 })).status, 400)
+    assert.equal((await p1.call({ op: 'reply', room: roomId, trial: trialId, heard: false, level: 1 })).status, 400)
+    assert.equal((await p1.call({ op: 'reply', room: roomId, trial: trialId, heard: true, level: -1 })).status, 400)
+
+    // Mix 4-level replies (3, 1, 0) + legacy boolean reply (heard: true -> level 2)
+    assert.equal((await p1.call({ op: 'reply', room: roomId, trial: trialId, heard: true, level: 3 })).status, 200)
+    assert.equal((await p2.call({ op: 'reply', room: roomId, trial: trialId, heard: true, level: 1 })).status, 200)
+    assert.equal((await p3.call({ op: 'reply', room: roomId, trial: trialId, heard: false, level: 0 })).status, 200)
+    const legacyReply = await p4.call({ op: 'reply', room: roomId, trial: trialId, heard: true })
+    assert.equal(legacyReply.status, 200)
+
+    // Peer must NOT see hz, count, heard, levels, or maxLevel
+    const peerTrial = legacyReply.data.rooms[0].trial
+    assert.equal(peerTrial.replied, true)
+    assert.equal(Object.hasOwn(peerTrial, 'hz'), false)
+    assert.equal(Object.hasOwn(peerTrial, 'count'), false)
+    assert.equal(Object.hasOwn(peerTrial, 'heard'), false)
+    assert.equal(Object.hasOwn(peerTrial, 'levels'), false)
+    assert.equal(Object.hasOwn(peerTrial, 'maxLevel'), false)
+
+    // Sender sees aggregate counts without identities
+    const ownerTrial = (await owner.call({ op: 'state' })).data.rooms[0].trial
+    assert.equal(ownerTrial.count, 4)
+    assert.equal(ownerTrial.heard, true)
+    assert.deepEqual(ownerTrial.levels, [1, 1, 1, 1])
+    assert.equal(ownerTrial.maxLevel, 3)
+  } finally {
+    await env.close()
+  }
+})

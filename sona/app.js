@@ -23,6 +23,14 @@ function el(tag, attrs = {}, ...children) {
   node.append(...children.flat().filter(x => x != null && x !== false));
   return node;
 }
+function svgEl(tag, attrs = {}, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, value] of Object.entries(attrs)) {
+    if (value != null && value !== false) node.setAttribute(k, String(value));
+  }
+  node.append(...children.flat().filter(x => x != null && x !== false));
+  return node;
+}
 const box = (cls, ...children) => el('div', {class:cls}, ...children);
 const text = (s, cls='muted') => el('p', {class:cls}, s);
 const button = (action, label, cls='', attrs={}) =>
@@ -343,10 +351,157 @@ function emptyProfile() {
     text('Nghe 22 lượt ngắn để tìm âm bạn dễ nhận ra. Có 2 lượt im lặng. Bạn vẫn có thể tham gia phòng trước khi đo.'),
     row(button('measure','Tạo hồ sơ âm','primary'), button('rooms','Xem phòng')));
 }
+function profileChartCard(p) {
+  const hasLoud = Array.isArray(p.loudness);
+  const left = 44, right = 430, top = 28, bottom = 168, H = bottom - top;
+  const xs = [68, 178, 288, 398];
+  const scoreY = v => bottom - (v / 5) * H;
+  const loudY = v => bottom - (v / 15) * H;
+
+  const scorePts = tones.map((_, i) => ({ x: xs[i], y: scoreY(p.scores[i]) }));
+  const linePoints = scorePts.map(pt => pt.x + ',' + pt.y.toFixed(1)).join(' ');
+  const areaPoints = [xs[0] + ',' + bottom, ...scorePts.map(pt => pt.x + ',' + pt.y.toFixed(1)), xs[3] + ',' + bottom].join(' ');
+
+  const gridNodes = [];
+  for (let s = 0; s <= 5; s++) {
+    const y = scoreY(s);
+    const isThresh = s === 4;
+    gridNodes.push(svgEl('line', {
+      x1: left, x2: right, y1: y, y2: y,
+      stroke: isThresh ? '#0b6e4f' : 'rgba(0,1,129,0.10)',
+      'stroke-width': isThresh ? 1.5 : 1,
+      'stroke-dasharray': isThresh ? '5 4' : null
+    }));
+    gridNodes.push(svgEl('text', {
+      x: left - 8, y: y + 4, 'text-anchor': 'end',
+      fill: isThresh ? '#0b6e4f' : '#536094',
+      'font-size': 10.5, 'font-weight': isThresh ? 700 : 500,
+      'font-family': 'JetBrains Mono, monospace'
+    }, s + '/5'));
+  }
+
+  const threshLabel = svgEl('text', {
+    x: right, y: scoreY(4) - 6, 'text-anchor': 'end',
+    fill: '#0b6e4f', 'font-size': 10, 'font-weight': 700,
+    'font-family': 'JetBrains Mono, monospace'
+  }, 'Ngưỡng đạt ≥ 4/5');
+
+  const loudNodes = [];
+  if (hasLoud) {
+    const loudPts = tones.map((_, i) => ({ x: xs[i], y: loudY(p.loudness[i]) }));
+    loudNodes.push(svgEl('polyline', {
+      fill: 'none', stroke: '#9333ea', 'stroke-width': 2.5,
+      'stroke-dasharray': '6 4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      points: loudPts.map(pt => pt.x + ',' + pt.y.toFixed(1)).join(' ')
+    }));
+    loudPts.forEach((pt, i) => {
+      loudNodes.push(svgEl('circle', {
+        cx: pt.x, cy: pt.y, r: 4, fill: '#e8a0ff', stroke: '#7e22ce', 'stroke-width': 1.8
+      }));
+      const ly = Math.min(bottom - 5, pt.y + 16);
+      loudNodes.push(svgEl('text', {
+        x: pt.x, y: ly, 'text-anchor': 'middle',
+        fill: '#7e22ce', 'font-size': 10, 'font-weight': 700,
+        'font-family': 'JetBrains Mono, monospace'
+      }, p.loudness[i] + '/15'));
+    });
+  }
+
+  const dotNodes = [];
+  scorePts.forEach((pt, i) => {
+    const hz = tones[i];
+    const isActive = hz === p.tone;
+    if (isActive) {
+      dotNodes.push(svgEl('circle', {
+        cx: pt.x, cy: pt.y, r: 10.5, fill: '#d0ffa4', 'fill-opacity': 0.85,
+        stroke: '#0b6e4f', 'stroke-width': 1, 'stroke-opacity': 0.4
+      }));
+    }
+    dotNodes.push(svgEl('circle', {
+      cx: pt.x, cy: pt.y, r: isActive ? 6 : 5,
+      fill: isActive ? '#000181' : '#ffffff',
+      stroke: isActive ? '#ffffff' : '#006ee9',
+      'stroke-width': isActive ? 2 : 2.5
+    }));
+    dotNodes.push(svgEl('text', {
+      x: pt.x, y: Math.max(14, pt.y - 11), 'text-anchor': 'middle',
+      fill: isActive ? '#000181' : '#0046c7',
+      'font-size': 11, 'font-weight': 700,
+      'font-family': 'JetBrains Mono, monospace'
+    }, p.scores[i] + '/5'));
+  });
+
+  const xLabels = tones.flatMap((hz, i) => [
+    svgEl('text', {
+      x: xs[i], y: bottom + 22, 'text-anchor': 'middle',
+      fill: hz === p.tone ? '#000181' : '#25306b',
+      'font-size': 11.5, 'font-weight': 700,
+      'font-family': 'JetBrains Mono, monospace'
+    }, hz + ' Hz'),
+    svgEl('text', {
+      x: xs[i], y: bottom + 38, 'text-anchor': 'middle',
+      fill: '#536094', 'font-size': 10.5, 'font-weight': 500
+    }, toneNames[hz])
+  ]);
+
+  const svg = svgEl('svg', {
+    class: 'chart-svg', viewBox: '0 0 460 222', role: 'img',
+    'aria-label': 'Biểu đồ kết quả nghe thử theo tần số'
+  },
+    svgEl('defs', {},
+      svgEl('linearGradient', { id: 'sonaAreaGrad', x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': '#006ee9', 'stop-opacity': 0.24 }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#83e7ff', 'stop-opacity': 0.02 }))),
+    ...gridNodes,
+    threshLabel,
+    svgEl('polygon', { fill: 'url(#sonaAreaGrad)', points: areaPoints }),
+    svgEl('polyline', {
+      fill: 'none', stroke: '#006ee9', 'stroke-width': 3,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      points: linePoints
+    }),
+    ...loudNodes,
+    ...dotNodes,
+    ...xLabels);
+
+  const metric = hasLoud ? p.loudness : p.scores;
+  const order = [0, 1, 2, 3].sort((a, b) => metric[b] - metric[a] || p.scores[b] - p.scores[a] || tones[a] - tones[b]);
+  const bestIdx = order[0], weakIdx = order[3];
+  const eligibleCount = p.scores.filter(s => s >= 4).length;
+  const spreadVal = metric[bestIdx] - metric[weakIdx];
+  const distinct = hasLoud ? spreadVal >= 3 : spreadVal >= 2;
+  const unit = hasLoud ? '/15' : '/5';
+
+  return box('panel chart-card stack',
+    spread(
+      box('', text('Phân tích phản hồi','eyebrow'), title('Biểu đồ nghe thử theo tần số')),
+      el('small', {class:'loudness-tag'}, 'Đường cong cá nhân hóa · đo khi thức')),
+    svg,
+    box('chart-legend',
+      box('legend-item', el('i', {class:'chart-key key-score'}), el('span', {}, 'Tỷ lệ nghe (x/5)')),
+      hasLoud && box('legend-item', el('i', {class:'chart-key key-loud'}), el('span', {}, 'Độ rõ cảm nhận (x/15)')),
+      box('legend-item', el('i', {class:'chart-key key-thresh'}), el('span', {}, 'Ngưỡng đạt ≥ 4/5')),
+      box('legend-item', el('i', {class:'chart-key key-active'}), el('span', {}, 'Âm đang chọn'))),
+    box('insight-grid',
+      box('insight-item',
+        el('small', {class:'insight-kicker'}, 'Nổi bật nhất'),
+        el('strong', {}, tones[bestIdx] + ' Hz · ' + toneNames[tones[bestIdx]]),
+        el('p', {}, p.scores[bestIdx] + '/5 lượt' + (hasLoud ? ' · độ rõ ' + p.loudness[bestIdx] + '/15' : ''))),
+      box('insight-item',
+        el('small', {class:'insight-kicker'}, 'Phạm vi đạt chuẩn'),
+        el('strong', {}, eligibleCount + '/4 âm đạt ≥ 4/5'),
+        el('p', {}, eligibleCount >= 2 ? 'Có âm dự phòng để tối ưu khi vào phòng ≥ 3 bạn.' : 'Hiện có 1 âm đạt chuẩn — dùng cá nhân hoặc đo lại lúc yên.')),
+      box('insight-item',
+        el('small', {class:'insight-kicker'}, 'Độ phân hóa cá nhân'),
+        el('strong', {}, distinct ? (tones[bestIdx] + ' vs ' + tones[weakIdx] + ' Hz') : 'Khá đồng đều'),
+        el('p', {}, distinct
+          ? 'Chênh ' + metric[bestIdx] + unit + ' so với ' + metric[weakIdx] + unit + ' trên tai và loa hiện tại.'
+          : 'Phản hồi sát nhau — giữ loa nhỏ và đặt máy gần giường.'))));
+}
 function profileView() {
   const p = state.profile;
   if (!p) return emptyProfile();
-  return box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Âm cần đạt ít nhất 4/5 lượt để mở khóa. Độ rõ (tối đa 15) giúp phân biệt giữa các âm cùng đạt chuẩn.'),
+  return box('stack', profileChartCard(p), box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Âm cần đạt ít nhất 4/5 lượt để mở khóa. Độ rõ (tối đa 15) giúp phân biệt giữa các âm cùng đạt chuẩn.'),
     tones.map((hz,i) => {
       const ok = p.scores[i] >= 4;
       const hasLoud = Array.isArray(p.loudness);
@@ -373,7 +528,7 @@ function profileView() {
       !p.same && text('Phiên mới. Hãy thử loa trước khi dùng âm đã lưu.','hint'),
       el('label',{},el('input',{type:'checkbox',id:'share',checked:p.share}),' Chia sẻ để tính gợi ý'),
       text('Áp dụng cho mọi phòng bạn tham gia. Bạn cùng phòng không xem được điểm của bạn.'),
-      button('erase-confirm','Xóa hồ sơ âm','danger',{disabled:active(state.alarm)})));
+      button('erase-confirm','Xóa hồ sơ âm','danger',{disabled:active(state.alarm)}))));
 }
 
 function suggestion(r) {
@@ -480,12 +635,33 @@ function trialPanel(r) {
     text('Giảm âm lượng và báo trước cho các bạn. Chỉ máy bạn phát thử âm mặc định một lần.'),
     button('trial','Phát thử','',{disabled:!state.profile || active(state.alarm) || r.people.length < 2}));
   if (t.by === state.me) {
+    const summaryText = !t.count
+      ? 'Đang chờ phản hồi.'
+      : !t.heard
+        ? 'Không ai nghe thấy.'
+        : t.maxLevel === 1
+          ? 'Có bạn chỉ nghe khẽ — mức ít gây phiền.'
+          : t.maxLevel === 2
+            ? 'Có bạn nghe rõ — cân nhắc giảm nhẹ âm lượng hoặc đổi âm gợi ý.'
+            : 'Có bạn nghe rất rõ — nên giảm âm lượng hoặc chọn âm khác.';
+    const lv = Array.isArray(t.levels) ? t.levels : null;
     return box('stack', title('Đang thử âm'), text(t.count + '/' + (r.people.length-1) + ' phản hồi'),
-      text(t.heard ? 'Có bạn nghe thấy.' : t.count === r.people.length-1 ? 'Không ai nghe thấy.' : 'Đang chờ phản hồi.'),
+      text(summaryText),
+      lv && t.count > 0 && box('trial-summary',
+        el('span', {class:'trial-chip chip-3'}, 'Rất rõ: ' + lv[3]),
+        el('span', {class:'trial-chip chip-2'}, 'Nghe rõ: ' + lv[2]),
+        el('span', {class:'trial-chip chip-1'}, 'Nghe khẽ: ' + lv[1]),
+        el('span', {class:'trial-chip chip-0'}, 'Không nghe: ' + lv[0])),
       button('end','Kết thúc thử'));
   }
   return box('stack', title(t.by + ' đang thử âm'), t.replied ? text('Đã gửi phản hồi.') :
-    row(button('reply','Nghe thấy','primary',{'data-value':'yes'}), button('reply','Không nghe thấy')));
+    box('stack',
+      text('Chọn mức bạn vừa nghe thấy:'),
+      box('trial-actions',
+        button('reply','Rất rõ','level-btn level-3',{'data-value':'3'}),
+        button('reply','Nghe rõ','level-btn level-2',{'data-value':'2'}),
+        button('reply','Nghe khẽ','level-btn level-1',{'data-value':'1'}),
+        button('reply','Không nghe','level-btn level-0',{'data-value':'0'}))));
 }
 function roomsView() {
   const r = selected(), owner = r?.owner === state.me;
@@ -738,7 +914,12 @@ async function handle(b) {
       await prepareAudio();
       if (await mutate('trial',{room})) pulse(state.profile.tone);
       return;
-    case 'reply': case 'end': return mutate(action,{room,trial:r.trial.id,heard:value==='yes'});
+    case 'reply': {
+      const lv = Number(value);
+      if (!Number.isInteger(lv) || lv < 0 || lv > 3) return;
+      return mutate('reply',{room,trial:r.trial.id,heard:lv > 0,level:lv});
+    }
+    case 'end': return mutate('end',{room,trial:r.trial.id});
   }
 }
 

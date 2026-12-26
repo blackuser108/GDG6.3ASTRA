@@ -520,6 +520,32 @@ progress.clarity-bar::-moz-progress-bar { background: linear-gradient(90deg, var
 .room-link { width: 100%; justify-content: space-between; text-align: left; border-radius: 14px }
 .room-link[aria-current=true] { background: var(--cyan-soft); border-color: var(--azure); color: var(--navy) }
 .status-note { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--astronaut) }
+.trial-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.trial-actions button { min-height: 46px; padding: 10px 12px; font-size: 14px }
+.trial-summary { display: flex; flex-wrap: wrap; gap: 6px }
+.trial-chip {
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; padding: 4px 9px;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--navy);
+}
+.trial-chip.chip-3 { background: var(--navy); border-color: var(--navy); color: var(--white) }
+.trial-chip.chip-2 { background: var(--azure); border-color: var(--azure); color: var(--white) }
+.trial-chip.chip-1 { background: #e8f4ff; border-color: rgba(0, 110, 233, 0.42); color: var(--navy) }
+.trial-chip.chip-0 { background: #eceff8; border-color: var(--input-border); color: var(--slate-cell) }
+.chart-card { gap: 14px }
+.chart-svg { width: 100%; max-width: 680px; height: auto; display: block; margin-inline: auto; overflow: visible }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--waikawa); padding-top: 2px }
+.chart-key { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--azure); border-radius: 2px }
+.chart-key.key-loud { border-top: 2.5px dashed #9333ea }
+.chart-key.key-thresh { border-top: 2px dashed var(--salem) }
+.chart-key.key-active { width: 11px; height: 11px; border: 2px solid var(--navy); border-radius: 99px; background: var(--lime) }
+.insight-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.insight-item {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 14px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--line);
+}
+.insight-kicker { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--azure) }
+.insight-item strong { font-size: 15px; color: var(--navy); line-height: 1.25 }
+.insight-item p { font-size: 12.5px; color: var(--astronaut); line-height: 1.4 }
 #dialog {
   width: min(560px, 100% - 32px); max-height: 88dvh; padding: 28px; border: 1px solid var(--shell-border);
   border-radius: 24px; background: var(--white); color: var(--navy); box-shadow: 0 24px 60px rgba(0, 1, 129, 0.18); overflow-wrap: anywhere;
@@ -596,6 +622,7 @@ progress.clarity-bar::-moz-progress-bar { background: linear-gradient(90deg, var
   .measure-btn { min-height: 52px; font-size: 14.5px; padding: 12px 10px }
   button.replay-btn { width: 100% }
   .score { grid-template-columns: 5.8em minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px }
+  .insight-grid { grid-template-columns: minmax(0, 1fr); gap: 10px }
   .alarm-head-ring { padding: 20px }
   .alarm-head-ring img[width="104"] { width: 72px; height: 72px }
   .ring-body { padding: 18px }
