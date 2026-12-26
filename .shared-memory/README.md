@@ -18,7 +18,8 @@ Khi tích hợp, đối chiếu [schema T-003](../docs/T-003-data-schema.md) và
 ## Trạng thái triển khai và bàn giao (26/12/2026)
 
 - **Bản hợp nhất trên `main`:** đã gộp đủ Frontend (`feat/sona-ui`), Backend (`feat/sona-api`), QA độc lập (`feat/sona-evidence`) và adapter triển khai Vercel (`api/index.mjs`, `vercel.json`).
-- **Live production (Vercel):** https://sona-v3-liard.vercel.app (dùng chung `sona/` + `sona/domain.mjs`, lưu trạng thái trên Private Vercel Blob; demo HTML tĩnh dự phòng mở tại `/demos/sona-profile.html`).
+- **Live production (Vercel):** https://sona-v3-liard.vercel.app *(dùng chung `sona/` + `sona/domain.mjs`, lưu trạng thái trên Private Vercel Blob; **chưa push/re-deploy hardening Phase 1**).* Demo HTML tĩnh (`demos/`, đã gắn `[ARCHIVED]`) chỉ tải ZIP hoặc mở cục bộ, **không còn phục vụ trên Vercel** vì `outputDirectory: "public"` đã chặn thư mục `demos/`.
 - **Chạy cục bộ:** `node sona/server.mjs` tại `http://127.0.0.1:4317` (Node.js 24, `node:sqlite`, không cần cài gói ngoài).
-- **Kiểm thử đã qua:** `28/28` unit/contract/adapter tests (`node --test`), `8/8` Playwright E2E (`sona/tests/e2e.cjs`, `0` lỗi console/page), `5/5` regression bản demo cũ, và kiểm chứng 4 tài khoản trên production Vercel.
+- **Build frontend tĩnh Vercel:** `npm run build` (xuất `public/` chỉ gồm `index.html`, `app.js`, `style.css`).
+- **Kiểm thử đã qua (sau hardening Phase 1 + mở rộng test Phase 3 cục bộ, Node `v24.20.0`):** `31/31` local (`npm test`) + `8/8` Vercel adapter (`npm run test:vercel`) + `node demos/tests/core.cjs` PASS + `8/8` Playwright E2E (`sona/tests/e2e.cjs`, chạy với Playwright ngoài repo trên giao diện Figma `57377c6`).
 - **Lịch sử checkpoint sạch cho team:** xem thư mục [sessions](sessions/).

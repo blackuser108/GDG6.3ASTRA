@@ -32,7 +32,7 @@ async function startTestServer(initialNow = 1798250000000) {
       const setCookie = res.headers.get('set-cookie')
       if (setCookie) cookie = setCookie.split(';')[0]
       const data = await res.json()
-      return { status: res.status, data, setCookie }
+      return { status: res.status, headers: res.headers, data, setCookie }
     }
     return { call, getCookie: () => cookie }
   }
@@ -300,6 +300,223 @@ test('alarm lifecycle, erase guard, concurrent start, endedAt, and exact boundar
     const afterLogout = await tab3.call({ op: 'state' })
     assert.equal(afterLogout.data.alarm.phase, 'missed')
     assert.equal(afterLogout.data.alarm.endedAt, due6 + 15000)
+  } finally {
+    await env.close()
+  }
+})
+
+function assertSecurityHeaders(headers, label) {
+  assert.equal(headers.get('cache-control'), 'no-store', `${label}: Cache-Control`)
+  assert.ok(headers.get('content-security-policy'), `${label}: Content-Security-Policy`)
+  assert.equal(headers.get('x-content-type-options'), 'nosniff', `${label}: X-Content-Type-Options`)
+  assert.equal(headers.get('referrer-policy'), 'no-referrer', `${label}: Referrer-Policy`)
+  assert.equal(headers.get('permissions-policy'), 'microphone=()', `${label}: Permissions-Policy`)
+}
+
+test('security headers on / and /api, query string static files, and UTF-8 body byte limit', async () => {
+  const env = await startTestServer()
+  try {
+    const home = await fetch(`${env.baseUrl}/?v=1`)
+    assert.equal(home.status, 200)
+    assertSecurityHeaders(home.headers, 'GET /?v=1')
+
+    const appJs = await fetch(`${env.baseUrl}/app.js?t=1`)
+    assert.equal(appJs.status, 200)
+    assertSecurityHeaders(appJs.headers, 'GET /app.js?t=1')
+
+    const apiRes = await env.client().call({ op: 'state' })
+    assert.equal(apiRes.status, 401)
+    assertSecurityHeaders(apiRes.headers, 'POST /api')
+
+    // UTF-16 length is 9000 (< 16384), while UTF-8 byte length is ~18020 (>= 16384).
+    const multibytePad = 'é'.repeat(9000)
+    const rawBody = JSON.stringify({ op: 'state', pad: multibytePad })
+    assert.ok(rawBody.length < 16384)
+    assert.ok(Buffer.byteLength(rawBody, 'utf8') >= 16384)
+    const tooLarge = await env.client().call(null, { rawBody })
+    assert.equal(tooLarge.status, 413)
+    assertSecurityHeaders(tooLarge.headers, 'POST /api 413')
+  } finally {
+    await env.close()
+  }
+})
+
+test('measure guards: active alarm 409, rate limit 6/min counting failures, and private meta', async () => {
+  const env = await startTestServer()
+  try {
+    const an = await registerUser(env, 'meas_an')
+    const binh = await registerUser(env, 'meas_binh')
+
+    const m1 = await an.call({
+      op: 'measure',
+      events: makeEvents([5, 4, 0, 0]),
+      meta: { speaker: '  Loa USB An  ', systemVolume: 62 }
+    })
+    assert.equal(m1.status, 200)
+    assert.deepEqual(m1.data.profile.meta, { speaker: 'Loa USB An', systemVolume: 62 })
+
+    // Armed alarm blocks re-measure and keeps old profile
+    const due1 = env.getNow() + 5000
+    const arm1 = await an.call({ op: 'arm', due: due1, hz: 800 })
+    assert.equal(arm1.status, 200)
+    const blockedArmed = await an.call({ op: 'measure', events: makeEvents([0, 0, 5, 5]) })
+    assert.equal(blockedArmed.status, 409)
+    assert.deepEqual((await an.call({ op: 'state' })).data.profile.scores, [5, 4, 0, 0])
+
+    // Ringing alarm also blocks re-measure and keeps old profile
+    env.advance(5000)
+    assert.equal((await an.call({ op: 'start', alarm: arm1.data.alarm.id })).status, 200)
+    const blockedRinging = await an.call({ op: 'measure', events: makeEvents([0, 0, 5, 5]) })
+    assert.equal(blockedRinging.status, 409)
+    assert.deepEqual((await an.call({ op: 'state' })).data.profile.scores, [5, 4, 0, 0])
+    assert.equal((await an.call({ op: 'ack', alarm: arm1.data.alarm.id })).status, 200)
+
+    // Meta must not leak to peer roomView even when share is true
+    await an.call({ op: 'share', enabled: true })
+    const roomId = (await an.call({ op: 'create', title: 'Meta Room' })).data.rooms[0].id
+    const inv = await an.call({ op: 'invite', room: roomId, target: 'meas_binh' })
+    const tok = inv.data.rooms[0].pending[0].token
+    const binhJoined = await binh.call({ op: 'accept', room: roomId, token: tok })
+    assert.equal(binhJoined.status, 200)
+    const peerRoom = binhJoined.data.rooms[0]
+    const serializedRoom = JSON.stringify(peerRoom)
+    assert.equal(serializedRoom.includes('Loa USB An'), false)
+    assert.equal('meta' in peerRoom, false)
+    assert.equal('speaker' in peerRoom, false)
+    assert.equal('systemVolume' in peerRoom, false)
+
+    // Rate limit 6/min counts both 400 and 422 errors (fresh 60s window below).
+    env.advance(60000)
+    const outcomes = [
+      (await an.call({ op: 'measure', events: 'bad' })).status,
+      (await an.call({ op: 'measure', events: makeEvents([3, 2, 1, 0]) })).status,
+      (await an.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]), meta: { systemVolume: 101 } })).status,
+      (await an.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status,
+      (await an.call({ op: 'measure', events: makeEvents([0, 0, 0, 0]) })).status,
+      (await an.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status
+    ]
+    assert.deepEqual(outcomes, [400, 422, 400, 200, 422, 200])
+    assert.equal((await an.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status, 429)
+    env.advance(60000)
+    assert.equal((await an.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status, 200)
+  } finally {
+    await env.close()
+  }
+})
+
+test('coverage differential guard, trial.hz privacy, and constructor username safety', async () => {
+  const env = await startTestServer()
+  try {
+    const owner = await registerUser(env, 'cov_owner')
+    const ctor = await registerUser(env, 'constructor')
+    const p2 = await registerUser(env, 'cov_p2')
+    const p3 = await registerUser(env, 'cov_p3')
+
+    for (const u of [owner, ctor, p2, p3]) {
+      assert.equal((await u.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })).status, 200)
+    }
+    const roomId = (await owner.call({ op: 'create', title: 'Privacy Room' })).data.rooms[0].id
+
+    const joinPeer = async (client, name) => {
+      const inv = await owner.call({ op: 'invite', room: roomId, target: name })
+      const tok = inv.data.rooms[0].pending[0].token
+      return client.call({ op: 'accept', room: roomId, token: tok })
+    }
+
+    // 1 peer (shared) -> coverage must be 0
+    await ctor.call({ op: 'share', enabled: true })
+    await joinPeer(ctor, 'constructor')
+    assert.equal((await owner.call({ op: 'state' })).data.rooms[0].coverage, 0)
+
+    // 2 peers (both shared) -> coverage must be 0
+    await p2.call({ op: 'share', enabled: true })
+    await joinPeer(p2, 'cov_p2')
+    assert.equal((await owner.call({ op: 'state' })).data.rooms[0].coverage, 0)
+
+    // 3 peers, 1 not sharing -> coverage must still be 0
+    await joinPeer(p3, 'cov_p3')
+    assert.equal((await owner.call({ op: 'state' })).data.rooms[0].coverage, 0)
+
+    // 3 peers, all 100% sharing -> coverage is 3
+    await p3.call({ op: 'share', enabled: true })
+    assert.equal((await owner.call({ op: 'state' })).data.rooms[0].coverage, 3)
+
+    // Trial privacy: owner sees hz/count/heard; peers do NOT receive hz/count/heard
+    const tr = await owner.call({ op: 'trial', room: roomId })
+    assert.equal(tr.status, 200)
+    const ownerTrial = tr.data.rooms[0].trial
+    assert.equal(ownerTrial.hz, 800)
+    assert.equal(ownerTrial.count, 0)
+    assert.equal(ownerTrial.heard, false)
+
+    const p2State = await p2.call({ op: 'state' })
+    const p2Trial = p2State.data.rooms[0].trial
+    assert.equal(Object.hasOwn(p2Trial, 'hz'), false)
+    assert.equal(Object.hasOwn(p2Trial, 'count'), false)
+    assert.equal(Object.hasOwn(p2Trial, 'heard'), false)
+    assert.equal(p2Trial.replied, false)
+
+    // Username 'constructor' replying must not break prototype checks or flip others' replied flag
+    const ctorReply = await ctor.call({ op: 'reply', room: roomId, trial: ownerTrial.id, heard: true })
+    assert.equal(ctorReply.status, 200)
+    assert.equal(ctorReply.data.rooms[0].trial.replied, true)
+    assert.equal(Object.hasOwn(ctorReply.data.rooms[0].trial, 'hz'), false)
+
+    assert.equal((await p2.call({ op: 'state' })).data.rooms[0].trial.replied, false)
+    const ownerAfter = (await owner.call({ op: 'state' })).data.rooms[0].trial
+    assert.equal(ownerAfter.hz, 800)
+    assert.equal(ownerAfter.count, 1)
+    assert.equal(ownerAfter.heard, true)
+  } finally {
+    await env.close()
+  }
+})
+
+test('auth rate limit 8/min/user and max 20 owned rooms', async () => {
+  const env = await startTestServer()
+  try {
+    const user = await registerUser(env, 'limit_owner')
+
+    // 7 more failed logins reach 8/min for this user; 9th must return 429
+    for (let i = 0; i < 7; i++) {
+      assert.equal(
+        (await env.client().call({ op: 'login', name: 'limit_owner', password: 'wrong_password_1' })).status,
+        401
+      )
+    }
+    assert.equal(
+      (await env.client().call({ op: 'login', name: 'limit_owner', password: 'wrong_password_1' })).status,
+      429
+    )
+
+    // Max 20 owned rooms -> 21st returns 409
+    for (let i = 1; i <= 20; i++) {
+      const res = await user.call({ op: 'create', title: `Phòng ${i}` })
+      assert.equal(res.status, 200)
+    }
+    const over = await user.call({ op: 'create', title: 'Phòng 21' })
+    assert.equal(over.status, 409)
+  } finally {
+    await env.close()
+  }
+})
+
+test('static Figma assets serve safely with proper Content-Type and block traversal', async () => {
+  const env = await startTestServer()
+  try {
+    const svg = await fetch(`${env.baseUrl}/assets/logo-sona.svg`)
+    assert.equal(svg.status, 200)
+    assert.match(svg.headers.get('content-type') || '', /^image\/svg\+xml/)
+    assert.equal(svg.headers.get('cache-control'), 'public, max-age=86400')
+    assert.equal(svg.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(svg.headers.get('permissions-policy'), 'microphone=()')
+
+    const font = await fetch(`${env.baseUrl}/assets/fonts/be-vietnam-pro-400-normal-vietnamese.woff2?v=1`)
+    assert.equal(font.status, 200)
+    assert.equal(font.headers.get('content-type'), 'font/woff2')
+
+    const traversal = await fetch(`${env.baseUrl}/assets/../server.mjs`)
+    assert.equal(traversal.status, 404)
   } finally {
     await env.close()
   }

@@ -3,15 +3,75 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { existsSync, readFileSync } from 'node:fs'
-import { check, eligible, profile, recommendRoom, phase, tones } from './domain.mjs'
+import { fileURLToPath } from 'node:url'
+import { check, eligible, parseMeasureMeta, profile, recommendRoom, phase, tones } from './domain.mjs'
 
 const random = () => randomBytes(32).toString('hex')
 const digest = x => createHash('sha256').update(x).digest('hex')
-const derive = (pw, salt) => promisify(scrypt)(pw, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+const scryptAsync = promisify(scrypt)
+const maxScryptConcurrent = 4
+const maxScryptQueue = 16
+let scryptActive = 0
+const scryptQueue = []
+
+function derive(pw, salt) {
+  return new Promise((resolve, reject) => {
+    const runTask = () => {
+      scryptActive++
+      scryptAsync(pw, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+        .then(resolve, reject)
+        .finally(() => {
+          scryptActive--
+          const next = scryptQueue.shift()
+          if (next) next()
+        })
+    }
+    if (scryptActive < maxScryptConcurrent) {
+      runTask()
+    } else if (scryptQueue.length < maxScryptQueue) {
+      scryptQueue.push(runTask)
+    } else {
+      reject(Object.assign(new Error('Hệ thống đang bận, hãy thử lại.'), { status: 503 }))
+    }
+  })
+}
+
 const day = 86400000
+const maxBodyBytes = 16384
+const maxOwnedRooms = 20
+const maxPendingInvites = 20
+const maxAuthPerUser = 8
+const maxAuthPerIp = 30
+const maxMeasuresPerUser = 6
+const defaultDbPath = fileURLToPath(new URL('../sona.sqlite', import.meta.url))
 const read = f => readFileSync(new URL(f, import.meta.url))
 
-export function create(path = 'sona.sqlite', clock = Date.now) {
+const securityHeaders = {
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'microphone=()'
+}
+
+function pruneBuckets(map, now) {
+  for (const [key, bucket] of map) {
+    if (!bucket || now >= bucket.until) map.delete(key)
+  }
+}
+
+function consumeBucket(map, key, limit, now) {
+  pruneBuckets(map, now)
+  let bucket = map.get(key)
+  if (!bucket || now >= bucket.until) {
+    bucket = { count: 0, until: now + 60000 }
+    map.set(key, bucket)
+  }
+  check(bucket.count < limit, 'Hãy thử lại sau một phút.', 429)
+  bucket.count++
+}
+
+export function create(path = defaultDbPath, clock = Date.now) {
   const db = new DatabaseSync(path)
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
   CREATE TABLE IF NOT EXISTS auth(name TEXT PRIMARY KEY,salt TEXT,hash BLOB);
@@ -23,8 +83,10 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
   const load = key => JSON.parse(get('SELECT json FROM data WHERE id=?', key)?.json || 'null')
   const save = (key, value) => run('INSERT OR REPLACE INTO data VALUES(?,?)', key, JSON.stringify(value))
   const attempts = new Map()
+  const ipAttempts = new Map()
+  const measureAttempts = new Map()
 
-  async function login(x, res, now) {
+  async function login(x, res, now, clientIp) {
     const name = x.name
     check(
       typeof name === 'string' &&
@@ -35,13 +97,8 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
       'Tên 3–24 ký tự a-z, số hoặc _. Mật khẩu 12–128 ký tự.',
       400
     )
-    const key = attempts.get(name) || { until: 0 }
-    if (now >= key.until) {
-      key.count = 0
-      key.until = now + 60000
-    }
-    attempts.set(name, key)
-    check(++key.count <= 8, 'Hãy thử lại sau một phút.', 429)
+    consumeBucket(ipAttempts, clientIp, maxAuthPerIp, now)
+    consumeBucket(attempts, name, maxAuthPerUser, now)
 
     const record = get('SELECT * FROM auth WHERE name=?', name)
     const salt = record?.salt || random()
@@ -52,8 +109,9 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
       check(record && timingSafeEqual(record.hash, hash), 'Sai tài khoản hoặc mật khẩu.', 401)
     }
     const token = random()
-    run('DELETE FROM session WHERE expires<=?', now)
-    run('INSERT INTO session VALUES(?,?,?)', digest(token), name, now + 30 * day)
+    const issuedAt = clock()
+    run('DELETE FROM session WHERE expires<=?', issuedAt)
+    run('INSERT INTO session VALUES(?,?,?)', digest(token), name, issuedAt + 30 * day)
     res.setHeader('Set-Cookie', 'sona=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000')
     return { name }
   }
@@ -66,6 +124,15 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
     const user = name => load('u:' + name) || {}
     const u = user(me)
     const rooms = load('rooms') || []
+    for (const room of rooms) {
+      if (room?.trial) {
+        const rawAnswers = room.trial.answers
+        room.trial.answers =
+          rawAnswers && typeof rawAnswers === 'object' && !Array.isArray(rawAnswers)
+            ? Object.assign(Object.create(null), rawAnswers)
+            : Object.create(null)
+      }
+    }
     const r = rooms.find(v => v.id === x.room)
     const member = Boolean(r?.people.includes(me))
     const owner = r?.owner === me
@@ -109,18 +176,21 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         people: v.people,
         rev: v.rev,
         pending: v.owner === me ? v.invites.filter(i => i.until > now) : [],
-        coverage: peers.length,
+        coverage: others.length >= 3 && peers.length === others.length ? peers.length : 0,
         recommendationStatus: rec.status,
         recommendation: rec.recommendation,
         trial:
           t && {
             id: t.id,
             by: t.by,
-            hz: t.hz,
             expires: t.expires,
             replied: Object.hasOwn(t.answers, me),
             ...(t.by === me
-              ? { count: Object.keys(t.answers).length, heard: Object.values(t.answers).some(Boolean) }
+              ? {
+                  hz: t.hz,
+                  count: Object.keys(t.answers).length,
+                  heard: Object.values(t.answers).some(Boolean)
+                }
               : {})
           }
       }
@@ -136,13 +206,25 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         res?.setHeader('Set-Cookie', 'sona=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
         return {}
       case 'measure': {
+        check(!active, 'Hủy báo thức trước khi đo lại.', 409)
+        consumeBucket(measureAttempts, me, maxMeasuresPerUser, now)
         const scores = profile(x.events)
+        const meta = parseMeasureMeta(x.meta)
         const tone = eligible(scores).sort((aHz, bHz) => {
           const diff = scores[tones.indexOf(bHz)] - scores[tones.indexOf(aHz)]
           return diff || aHz - bHz
         })[0]
         check(tone, 'Không âm nào đạt 4/5. Giữ hồ sơ cũ nếu có. Dùng báo thức hệ thống hoặc thử lại.', 422)
-        u.profile = { scores, tone, share: false, protocol: 1, at: now, device: sid, gain: 0.025 }
+        u.profile = {
+          scores,
+          tone,
+          share: false,
+          protocol: 1,
+          at: now,
+          device: sid,
+          gain: 0.025,
+          ...(meta ? { meta } : {})
+        }
         rooms.filter(v => v.people.includes(me)).forEach(invalidate)
         break
       }
@@ -166,6 +248,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         break
       case 'create':
         check(typeof x.title === 'string' && x.title.trim() && x.title.trim().length <= 48, 'Tên phòng cần 1–48 ký tự.', 400)
+        check(rooms.filter(v => v.owner === me).length < maxOwnedRooms, 'Bạn đã đạt giới hạn 20 phòng đang sở hữu.', 409)
         rooms.push({ id: random(), title: x.title.trim(), owner: me, people: [me], invites: [], rev: 1 })
         roomsDirty = true
         break
@@ -175,6 +258,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         check(typeof target === 'string' && get('SELECT name FROM auth WHERE name=?', target), 'Tài khoản không tồn tại.', 400)
         check(!r.people.includes(target), 'Tài khoản đã tham gia phòng.', 409)
         r.invites = r.invites.filter(i => i.name !== target && i.until > now)
+        check(r.invites.length < maxPendingInvites, 'Phòng đã đạt giới hạn 20 lời mời đang chờ.', 409)
         r.invites.push({ name: target, token: random(), until: now + day })
         roomsDirty = true
         break
@@ -189,7 +273,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         if (inv.until <= now) {
           check(false, 'Lời mời đã hết hạn.', 409)
         }
-        r.invites = r.invites.filter(i => i !== inv)
+        r.invites = r.invites.filter(i => i !== inv && i.until > now)
         roomsDirty = true
         if (x.op === 'accept') {
           if (!r.people.includes(me)) r.people.push(me)
@@ -209,6 +293,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         check(target !== r.owner, 'Chủ phòng phải chuyển quyền trước khi rời.', 409)
         check(typeof target === 'string' && r.people.includes(target), 'Thành viên không có trong phòng.', 400)
         r.people = r.people.filter(n => n !== target)
+        r.invites = r.invites.filter(i => i.until > now)
         invalidate(r)
         break
       case 'close':
@@ -221,7 +306,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         check(r && member, 'Chỉ thành viên phòng mới được tạo lượt thử.', 403)
         check(p && r.people.length > 1, 'Cần hồ sơ và ít nhất hai thành viên.', 409)
         check(!r.trial || r.trial.expires <= now, 'Đang có lượt thử khác.', 409)
-        r.trial = { id: random(), by: me, hz: p.tone, expires: now + 120000, answers: {} }
+        r.trial = { id: random(), by: me, hz: p.tone, expires: now + 120000, answers: Object.create(null) }
         roomsDirty = true
         break
       case 'reply':
@@ -309,39 +394,49 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
   }
 
   const server = createServer(async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
-    res.setHeader('X-Content-Type-Options', 'nosniff')
+    for (const [key, value] of Object.entries(securityHeaders)) {
+      res.setHeader(key, value)
+    }
     try {
       const host = '127.0.0.1:' + server.address().port
       check(req.headers.host === host, 'Host không hợp lệ.', 403)
-      if (req.method === 'GET' && Object.hasOwn(files, req.url)) {
-        const [file, type] = files[req.url]
+      let pathname
+      try {
+        pathname = new URL(req.url || '/', 'http://127.0.0.1').pathname
+      } catch {
+        check(false, 'Đường dẫn không hợp lệ.', 400)
+      }
+      if (req.method === 'GET' && Object.hasOwn(files, pathname)) {
+        const [file, type] = files[pathname]
         res.setHeader('Content-Type', type + '; charset=utf-8')
         return res.end(read(file))
       }
-      if (req.method === 'GET' && /^\/assets\/(?:[a-z0-9-]+\.svg|fonts\/[a-z0-9-]+\.woff2)$/.test(req.url)) {
-        const assetUrl = new URL('.' + req.url, import.meta.url)
+      if (req.method === 'GET' && /^\/assets\/(?:[a-z0-9-]+\.svg|fonts\/[a-z0-9-]+\.woff2)$/.test(pathname)) {
+        const assetUrl = new URL('.' + pathname, import.meta.url)
         if (existsSync(assetUrl)) {
-          res.setHeader('Content-Type', req.url.endsWith('.svg') ? 'image/svg+xml; charset=utf-8' : 'font/woff2')
+          res.setHeader('Cache-Control', 'public, max-age=86400')
+          res.setHeader('Content-Type', pathname.endsWith('.svg') ? 'image/svg+xml; charset=utf-8' : 'font/woff2')
           return res.end(readFileSync(assetUrl))
         }
       }
-      if (req.method === 'GET' && req.url === '/favicon.ico') {
+      if (req.method === 'GET' && pathname === '/favicon.ico') {
         res.statusCode = 204
         return res.end()
       }
-      check(req.method === 'POST' && req.url === '/api', 'Đường dẫn không hợp lệ.', 404)
+      check(req.method === 'POST' && pathname === '/api', 'Đường dẫn không hợp lệ.', 404)
       check(req.headers.origin === 'http://' + host, 'Origin không hợp lệ.', 403)
       const contentType = req.headers['content-type']?.split(';')[0].trim().toLowerCase()
       check(contentType === 'application/json', 'Content-Type phải là application/json.', 400)
 
-      let raw = ''
-      req.setEncoding('utf8')
-      for await (const part of req) {
-        raw += part
-        check(raw.length < 16384, 'Quá lớn.', 413)
+      const chunks = []
+      let totalBytes = 0
+      for await (const chunk of req) {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        totalBytes += buf.length
+        check(totalBytes < maxBodyBytes, 'Quá lớn.', 413)
+        chunks.push(buf)
       }
+      const raw = Buffer.concat(chunks, totalBytes).toString('utf8')
       let x
       try {
         x = JSON.parse(raw)
@@ -353,7 +448,8 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
       const sid = digest(req.headers.cookie?.match(/(?:^|; )sona=([a-f0-9]{64})/)?.[1] || '')
       let result
       if (['register', 'login'].includes(x.op)) {
-        result = await login(x, res, clock())
+        const clientIp = req.socket?.remoteAddress || 'local'
+        result = await login(x, res, clock(), clientIp)
       } else {
         db.exec('BEGIN IMMEDIATE')
         try {

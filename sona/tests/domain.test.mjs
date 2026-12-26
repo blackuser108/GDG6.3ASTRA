@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tones, validScores, profile, eligible, recommendRoom, suggest, phase } from '../domain.mjs'
+import { tones, validScores, profile, parseMeasureMeta, eligible, recommendRoom, suggest, phase } from '../domain.mjs'
 
 function makeEvents(scores, silentHeard = 0) {
   const events = []
@@ -221,4 +221,42 @@ test('phase exact timing boundaries', () => {
   assert.equal(phase({ due, started: due + 100, result: 'ack' }, due + 70000), 'ack')
   assert.equal(phase({ due, result: 'cancelled' }, due + 1000), 'cancelled')
   assert.equal(phase({ due, started: due + 100, result: 'blocked' }, due + 5000), 'blocked')
+})
+
+test('parseMeasureMeta validates optional speaker and systemVolume', () => {
+  assert.equal(parseMeasureMeta(undefined), undefined)
+  assert.equal(parseMeasureMeta(null), undefined)
+  assert.equal(parseMeasureMeta({}), undefined)
+  assert.equal(parseMeasureMeta({ speaker: '   ' }), undefined)
+  assert.equal(parseMeasureMeta({ speaker: undefined, systemVolume: undefined }), undefined)
+
+  assert.deepEqual(
+    parseMeasureMeta({ speaker: '  Loa bàn USB  ', systemVolume: 65 }),
+    { speaker: 'Loa bàn USB', systemVolume: 65 }
+  )
+  assert.deepEqual(parseMeasureMeta({ speaker: 'Laptop' }), { speaker: 'Laptop' })
+  assert.deepEqual(parseMeasureMeta({ systemVolume: 0 }), { systemVolume: 0 })
+  assert.deepEqual(parseMeasureMeta({ systemVolume: 100 }), { systemVolume: 100 })
+  assert.deepEqual(parseMeasureMeta({ speaker: '   ', systemVolume: 40 }), { systemVolume: 40 })
+
+  const maxSpeaker = 'a'.repeat(80)
+  assert.deepEqual(parseMeasureMeta({ speaker: `  ${maxSpeaker}  ` }), { speaker: maxSpeaker })
+
+  for (const invalid of [
+    'bad',
+    123,
+    true,
+    [],
+    { speaker: 42 },
+    { speaker: null },
+    { speaker: 'a'.repeat(81) },
+    { systemVolume: -1 },
+    { systemVolume: 101 },
+    { systemVolume: 50.5 },
+    { systemVolume: '50' },
+    { systemVolume: NaN },
+    { systemVolume: null }
+  ]) {
+    assert.throws(() => parseMeasureMeta(invalid), e => e.status === 400)
+  }
 })

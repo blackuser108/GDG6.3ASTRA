@@ -55,7 +55,19 @@ const BLOCK_AUDIO_INIT_SCRIPT = () => {
 
 const pageErrors = [];
 const consoleErrors = [];
-let allowExpectedHttpErrors = false;
+const expectedHttpErrorsByPage = new Map();
+
+async function withExpectedHttpErrors(page, fn) {
+  const prev = expectedHttpErrorsByPage.get(page) || 0;
+  expectedHttpErrorsByPage.set(page, prev + 1);
+  try {
+    return await fn();
+  } finally {
+    const next = (expectedHttpErrorsByPage.get(page) || 1) - 1;
+    if (next <= 0) expectedHttpErrorsByPage.delete(page);
+    else expectedHttpErrorsByPage.set(page, next);
+  }
+}
 
 function attachErrorListeners(page, label) {
   page.on('pageerror', err => pageErrors.push(`${label}: ${err.message}`));
@@ -63,8 +75,9 @@ function attachErrorListeners(page, label) {
     if (msg.type() !== 'error') return;
     const text = msg.text();
     const url = msg.location()?.url || '';
+    const allowed = (expectedHttpErrorsByPage.get(page) || 0) > 0;
     const isExpectedNetwork =
-      allowExpectedHttpErrors && /Failed to load resource: the server responded with a status of (401|400)/.test(text);
+      allowed && /Failed to load resource: the server responded with a status of (401|400)/.test(text);
     if (!isExpectedNetwork) consoleErrors.push(`${label}: ${text}${url ? ` [${url}]` : ''}`);
   });
 }
@@ -86,15 +99,15 @@ async function waitForNotice(page, pattern) {
 }
 
 async function gotoAuthPage(page, baseUrl) {
-  allowExpectedHttpErrors = true;
-  const initState = page
-    .waitForResponse(res => res.url().endsWith('/api') && res.status() === 401, { timeout: 5000 })
-    .catch(() => null);
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('#authForm').waitFor({ state: 'visible' });
-  await initState;
-  await page.waitForTimeout(50);
-  allowExpectedHttpErrors = false;
+  await withExpectedHttpErrors(page, async () => {
+    const initState = page
+      .waitForResponse(res => res.url().endsWith('/api') && res.status() === 401, { timeout: 5000 })
+      .catch(() => null);
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator('#authForm').waitFor({ state: 'visible' });
+    await initState;
+    await page.waitForTimeout(50);
+  });
 }
 
 async function registerUser(page, baseUrl, username, password) {
@@ -114,7 +127,54 @@ async function registerUser(page, baseUrl, username, password) {
   assert.match((await page.textContent('#account')) || '', new RegExp(username));
 }
 
-async function runMeasure22(page, decideHeard, { expectError = false } = {}) {
+async function checkMeasureViewMobile(page) {
+  const prevViewport = page.viewportSize() || { width: 1366, height: 768 };
+  const mobile = { width: 390, height: 844 };
+  await page.setViewportSize(mobile);
+  try {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const report = await page.evaluate(() => {
+      const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+      const buttons = Array.from(document.querySelectorAll('#view button')).map(btn => {
+        const r = btn.getBoundingClientRect();
+        return {
+          text: (btn.textContent || '').trim(),
+          width: r.width,
+          height: r.height,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom
+        };
+      });
+      return {
+        overflow,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        buttons
+      };
+    });
+    assert.equal(
+      report.overflow,
+      false,
+      `measureView @ 390x844: horizontal overflow (${report.scrollWidth} > ${report.innerWidth})`
+    );
+    for (const label of ['Có nghe thấy', 'Không nghe thấy', 'Dừng ngay']) {
+      const btn = report.buttons.find(b => b.text.includes(label));
+      assert.ok(btn, `measureView @ 390x844: missing button "${label}"`);
+      assert.ok(btn.width >= 24 && btn.height >= 24, `measureView "${label}" target < 24px (${Math.round(btn.width)}x${Math.round(btn.height)})`);
+      assert.ok(
+        btn.left >= -1 && btn.right <= report.innerWidth + 1,
+        `measureView "${label}" horizontally clipped at 390x844: ${JSON.stringify(btn)}`
+      );
+    }
+  } finally {
+    await page.setViewportSize(prevViewport);
+  }
+}
+
+async function runMeasure22(page, decideHeard, { expectError = false, checkMobileLayout = false } = {}) {
   await page.locator('button[data-action="measure"]').first().click();
   await page.locator('#dialog[open]').waitFor({ state: 'visible' });
   await page.evaluate(() => {
@@ -134,6 +194,10 @@ async function runMeasure22(page, decideHeard, { expectError = false } = {}) {
       { timeout: 10000 }
     );
 
+    if (checkMobileLayout && turn === 1) {
+      await checkMeasureViewMobile(page);
+    }
+
     const viewText = (await page.textContent('#view')) || '';
     assert.doesNotMatch(
       viewText,
@@ -146,14 +210,18 @@ async function runMeasure22(page, decideHeard, { expectError = false } = {}) {
     await page.evaluate(() => {
       window.__sonaLastHz = 0;
     });
-    if (turn === 22 && expectError) allowExpectedHttpErrors = true;
-    await page.click(`[data-action="answer"][data-value="${heard ? 'yes' : 'no'}"]`);
+    const clickAnswer = () => page.click(`[data-action="answer"][data-value="${heard ? 'yes' : 'no'}"]`);
+    if (turn === 22 && expectError) {
+      await withExpectedHttpErrors(page, async () => {
+        await clickAnswer();
+        await waitForNotice(page, /Bạn đánh dấu cả hai lượt im lặng/);
+      });
+    } else {
+      await clickAnswer();
+    }
   }
 
-  if (expectError) {
-    await waitForNotice(page, /Bạn đánh dấu cả hai lượt im lặng/);
-    allowExpectedHttpErrors = false;
-  } else {
+  if (!expectError) {
     await waitForNotice(page, /Đã lưu hồ sơ\. Chia sẻ với phòng đang tắt\./);
   }
 }
@@ -316,8 +384,8 @@ async function run() {
     });
 
     await step('2. Đo 22 lượt qua UI, chặn 2 lượt im lặng giữ hồ sơ cũ & đo lại tắt chia sẻ', async () => {
-      // an đo lần đầu: đạt 800 Hz (5/5) & 1200 Hz (5/5), mặc định 800 Hz.
-      await runMeasure22(an.page, hz => hz === 800 || hz === 1200);
+      // an đo lần đầu: đạt 800 Hz (5/5) & 1200 Hz (5/5), mặc định 800 Hz; kiểm responsive measureView 390x844.
+      await runMeasure22(an.page, hz => hz === 800 || hz === 1200, { checkMobileLayout: true });
       assert.deepEqual(await getProfileScores(an.page), [
         { hz: '800 Hz', score: '5/5' },
         { hz: '1200 Hz', score: '5/5' },

@@ -32,6 +32,27 @@ export function profile(events) {
   return scores
 }
 
+export function parseMeasureMeta(meta) {
+  if (meta === undefined || meta === null) return undefined
+  check(typeof meta === 'object' && !Array.isArray(meta), 'Thông tin điều kiện đo không hợp lệ.', 400)
+  const out = {}
+  if (Object.hasOwn(meta, 'speaker') && meta.speaker !== undefined) {
+    check(typeof meta.speaker === 'string', 'Tên loa không hợp lệ.', 400)
+    const speaker = meta.speaker.trim()
+    check(speaker.length <= 80, 'Tên loa tối đa 80 ký tự.', 400)
+    if (speaker.length > 0) out.speaker = speaker
+  }
+  if (Object.hasOwn(meta, 'systemVolume') && meta.systemVolume !== undefined) {
+    check(
+      Number.isInteger(meta.systemVolume) && meta.systemVolume >= 0 && meta.systemVolume <= 100,
+      'Âm lượng hệ thống phải là số nguyên 0–100.',
+      400
+    )
+    out.systemVolume = meta.systemVolume
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 export function eligible(scores) {
   return validScores(scores) ? tones.filter((_, i) => scores[i] >= 4) : []
 }

@@ -107,7 +107,7 @@ Kiểm thử tự động bằng Playwright chạy trình duyệt ở chế đ�
 
 | # | Hạng mục | Kịch bản thao tác | Kết quả kỳ vọng | Trạng thái |
 |---|---|---|---|---|
-| 1 | Thử loa chủ động | Bấm nút thử loa (0,4 giây) sau khi mở trang | Nghe rõ tiếng ngắn, không giật/nổ tiếng mạnh ở đầu và cuối âm | `CHƯA ĐO` |
+| 1 | Thử loa chủ động | Bấm nút thử loa (0,5 giây) sau khi mở trang | Nghe rõ tiếng ngắn, không giật/nổ tiếng mạnh ở đầu và cuối âm | `CHƯA ĐO` |
 | 2 | Đổi đầu ra âm thanh (HDMI / loa ngoài) | Cắm/rút HDMI hoặc đổi thiết bị phát, bấm thử loa lại | Xác nhận đúng loa sẽ phát khi trình bày, không phát nhầm đầu ra | `CHƯA ĐO` |
 | 3 | Tự nghe 22 lượt trên loa thật | Chạy vài lượt thử và bấm **Dừng ngay** giữa chừng | Âm cắt tức thì, không kẹt tiếng, không ghi đè hồ sơ cũ | `CHƯA ĐO` |
 | 4 | Hẹn thử 5 giây và bấm **Đã nghe** | Bật âm cho lần hẹn, hẹn thử 5 giây, chờ reo rồi bấm **Đã nghe** | Reo đúng hạn, nút **Đã nghe** tắt tiếng tức thì | `CHƯA ĐO` |

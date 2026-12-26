@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { createApiHandler, createMemoryStore } from '../../api/index.mjs'
 
 const origin = 'https://sona-v3.vercel.app'
@@ -13,20 +14,58 @@ function makeEvents(counts) {
   return events
 }
 
-function createClient(handler) {
+const ENV_KEYS = [
+  'VERCEL',
+  'ALLOWED_HOSTS',
+  'VERCEL_BRANCH_URL',
+  'VERCEL_PROJECT_PRODUCTION_URL',
+  'VERCEL_URL'
+]
+
+async function withEnv(overrides, fn) {
+  const saved = {}
+  for (const key of ENV_KEYS) {
+    saved[key] = process.env[key]
+    if (Object.hasOwn(overrides, key)) {
+      if (overrides[key] === undefined) delete process.env[key]
+      else process.env[key] = overrides[key]
+    }
+  }
+  try {
+    return await fn()
+  } finally {
+    for (const key of ENV_KEYS) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
+  }
+}
+
+function assertSecurityHeaders(headers, label) {
+  assert.equal(headers.get('cache-control'), 'no-store', `${label}: Cache-Control`)
+  assert.ok(headers.get('content-security-policy'), `${label}: Content-Security-Policy`)
+  assert.equal(headers.get('x-content-type-options'), 'nosniff', `${label}: X-Content-Type-Options`)
+  assert.equal(headers.get('referrer-policy'), 'no-referrer', `${label}: Referrer-Policy`)
+  assert.equal(headers.get('permissions-policy'), 'microphone=()', `${label}: Permissions-Policy`)
+}
+
+function createClient(handler, opts = {}) {
+  const baseOrigin = opts.origin || origin
+  const host = opts.host || new URL(baseOrigin).host
+  const proto = opts.proto || new URL(baseOrigin).protocol.replace(':', '')
   let cookie = ''
   return {
     get cookie() { return cookie },
-    async post(body, extraHeaders = {}) {
+    async post(body, extraHeaders = {}, pathname = '/api') {
       const headers = {
-        origin,
-        host: 'sona-v3.vercel.app',
-        'x-forwarded-proto': 'https',
+        origin: baseOrigin,
+        host,
+        'x-forwarded-proto': proto,
         'content-type': 'application/json',
         ...(cookie ? { cookie } : {}),
         ...extraHeaders
       }
-      const req = new Request(`${origin}/api`, {
+      const req = new Request(`${baseOrigin}${pathname}`, {
         method: 'POST',
         headers,
         body: typeof body === 'string' ? body : JSON.stringify(body)
@@ -163,4 +202,271 @@ test('Full 4-user room recommendation, privacy, alarm lifecycle, and CAS retry',
   const out = await an.post({ op: 'logout' })
   assert.equal(out.status, 200)
   assert.match(out.headers.get('set-cookie') || '', /Max-Age=0/)
+})
+
+test('allowedHosts allowlist, VERCEL fail-closed, forced Secure cookie, and bad POST pathname headers', async () => {
+  await withEnv(
+    {
+      VERCEL: undefined,
+      ALLOWED_HOSTS: undefined,
+      VERCEL_BRANCH_URL: 'branch-preview.vercel.app',
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: undefined
+    },
+    async () => {
+      const handler = createApiHandler(createMemoryStore())
+      const allowed = createClient(handler, { origin: 'https://branch-preview.vercel.app' })
+      assert.equal((await allowed.post({ op: 'state' })).status, 401)
+
+      const blocked = createClient(handler, { origin: 'https://evil-preview.vercel.app' })
+      assert.equal((await blocked.post({ op: 'state' })).status, 403)
+    }
+  )
+
+  await withEnv(
+    {
+      VERCEL: '1',
+      ALLOWED_HOSTS: undefined,
+      VERCEL_BRANCH_URL: undefined,
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: undefined
+    },
+    async () => {
+      const handler = createApiHandler(createMemoryStore())
+      const c = createClient(handler, { origin })
+      assert.equal((await c.post({ op: 'state' })).status, 403)
+    }
+  )
+
+  await withEnv(
+    {
+      VERCEL: '1',
+      ALLOWED_HOSTS: undefined,
+      VERCEL_BRANCH_URL: undefined,
+      VERCEL_PROJECT_PRODUCTION_URL: 'sona-v3.vercel.app',
+      VERCEL_URL: undefined
+    },
+    async () => {
+      const handler = createApiHandler(createMemoryStore())
+      // On Vercel, expected proto is forced to https and cookie must carry Secure even if x-forwarded-proto is http.
+      const c = createClient(handler, { origin, proto: 'http' })
+      const reg = await c.post({ op: 'register', name: 'sec_cookie_u', password: 'password123456' })
+      assert.equal(reg.status, 200)
+      assert.match(reg.headers.get('set-cookie') || '', /;\s*Secure/)
+      assertSecurityHeaders(reg.headers, 'POST /api register')
+
+      const badPath = await c.post({ op: 'state' }, {}, '/sona/domain.mjs')
+      assert.equal(badPath.status, 404)
+      assertSecurityHeaders(badPath.headers, 'POST /sona/domain.mjs')
+    }
+  )
+})
+
+test('getClientIp ignores spoofed x-forwarded-for outside Vercel', async () => {
+  await withEnv(
+    {
+      VERCEL: undefined,
+      ALLOWED_HOSTS: undefined,
+      VERCEL_BRANCH_URL: undefined,
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: undefined
+    },
+    async () => {
+      let now = 1_700_000_000_000
+      const handler = createApiHandler(createMemoryStore(), () => now)
+      for (let i = 0; i < 30; i++) {
+        const res = await createClient(handler).post(
+          { op: 'login', name: `ip_user_${i}`, password: 'wrongpassword1' },
+          { 'x-forwarded-for': `203.0.113.${i}` }
+        )
+        assert.equal(res.status, 401, `request ${i + 1} should hit 401 before IP cap`)
+      }
+      const limited = await createClient(handler).post(
+        { op: 'login', name: 'ip_user_30', password: 'wrongpassword1' },
+        { 'x-forwarded-for': '198.51.100.99' }
+      )
+      assert.equal(limited.status, 429)
+    }
+  )
+})
+
+test('streamed chunked body >= 16384 bytes returns 413 and non-numeric content-length returns 400', async () => {
+  const handler = createApiHandler(createMemoryStore())
+  const badCl = await handler.POST(
+    new Request(`${origin}/api`, {
+      method: 'POST',
+      headers: {
+        origin,
+        host: 'sona-v3.vercel.app',
+        'x-forwarded-proto': 'https',
+        'content-type': 'application/json',
+        'content-length': 'abc'
+      },
+      body: '{}'
+    })
+  )
+  assert.equal(badCl.status, 400)
+  assertSecurityHeaders(badCl.headers, 'invalid content-length')
+
+  const encoder = new TextEncoder()
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('{"op":"state","pad":"'))
+      controller.enqueue(encoder.encode('x'.repeat(10000)))
+      controller.enqueue(encoder.encode('x'.repeat(7000) + '"}'))
+      controller.close()
+    }
+  })
+  const tooLarge = await handler.POST(
+    new Request(`${origin}/api`, {
+      method: 'POST',
+      headers: {
+        origin,
+        host: 'sona-v3.vercel.app',
+        'x-forwarded-proto': 'https',
+        'content-type': 'application/json'
+      },
+      body: stream,
+      duplex: 'half'
+    })
+  )
+  assert.equal(tooLarge.status, 413)
+  assertSecurityHeaders(tooLarge.headers, 'stream 413')
+})
+
+test('CAS conflict exceeding maxRetries returns 503', async () => {
+  let saveCalls = 0
+  const now = 1_700_000_000_000
+  const sid = createHash('sha256').update('a'.repeat(64)).digest('hex')
+  const seededStore = createMemoryStore({
+    auth: {},
+    sessions: {
+      [sid]: { name: 'cas_user', expires: now + 60000 }
+    },
+    users: {},
+    rooms: [],
+    attempts: {}
+  })
+  const alwaysConflictStore = {
+    load: () => seededStore.load(),
+    async save() {
+      saveCalls++
+      throw Object.assign(new Error('Always conflict'), { code: 'CONFLICT' })
+    }
+  }
+  const seededHandler = createApiHandler(alwaysConflictStore, () => now)
+  const res = await seededHandler.POST(
+    new Request(`${origin}/api`, {
+      method: 'POST',
+      headers: {
+        origin,
+        host: 'sona-v3.vercel.app',
+        'x-forwarded-proto': 'https',
+        'content-type': 'application/json',
+        cookie: 'sona=' + 'a'.repeat(64)
+      },
+      body: JSON.stringify({ op: 'create', title: 'Conflict Room' })
+    })
+  )
+  assert.equal(saveCalls, 10)
+  assert.equal(res.status, 503)
+  assertSecurityHeaders(res.headers, 'CAS 503')
+})
+
+test('measure while alarm active 409, coverage 0 when incomplete, trial hides hz, and array trial.answers normalizes safely', async () => {
+  const now = 1_700_000_000_000
+  const tokA = 'a'.repeat(64)
+  const tokB = 'b'.repeat(64)
+  const sidA = createHash('sha256').update(tokA).digest('hex')
+  const sidB = createHash('sha256').update(tokB).digest('hex')
+
+  const store = createMemoryStore({
+    auth: {
+      norm_a: { salt: 's', hash: '00' },
+      norm_b: { salt: 's', hash: '00' },
+      norm_c: { salt: 's', hash: '00' },
+      norm_d: { salt: 's', hash: '00' }
+    },
+    sessions: {
+      [sidA]: { name: 'norm_a', expires: now + 3600000 },
+      [sidB]: { name: 'norm_b', expires: now + 3600000 }
+    },
+    users: {
+      norm_a: {
+        profile: { scores: [5, 4, 0, 0], tone: 800, share: true, protocol: 1, at: now, device: sidA, gain: 0.025 }
+      },
+      norm_b: {
+        profile: { scores: [5, 4, 0, 0], tone: 800, share: true, protocol: 1, at: now, device: sidB, gain: 0.025 }
+      },
+      norm_c: {
+        profile: { scores: [5, 4, 0, 0], tone: 800, share: false, protocol: 1, at: now, device: 'x', gain: 0.025 }
+      }
+    },
+    rooms: [
+      {
+        id: 'room_norm',
+        title: 'Norm Room',
+        owner: 'norm_a',
+        people: ['norm_a', 'norm_b', 'norm_c', 'norm_d'],
+        invites: [],
+        rev: 1,
+        trial: {
+          id: 'trial_norm',
+          by: 'norm_a',
+          hz: 800,
+          expires: now + 120000,
+          answers: ['unexpected-array-entry']
+        }
+      }
+    ],
+    attempts: {}
+  })
+  const handler = createApiHandler(store, () => now)
+
+  const postAs = async (tok, body) => {
+    const res = await handler.POST(
+      new Request(`${origin}/api`, {
+        method: 'POST',
+        headers: {
+          origin,
+          host: 'sona-v3.vercel.app',
+          'x-forwarded-proto': 'https',
+          'content-type': 'application/json',
+          cookie: `sona=${tok}`
+        },
+        body: JSON.stringify(body)
+      })
+    )
+    return { status: res.status, json: await res.json() }
+  }
+
+  // Coverage must be 0 when peers are incomplete, owner sees trial.hz, array answers normalized to empty map
+  const stA = await postAs(tokA, { op: 'state' })
+  assert.equal(stA.status, 200)
+  assert.equal(stA.json.rooms[0].coverage, 0)
+  assert.equal(stA.json.rooms[0].trial.hz, 800)
+  assert.equal(stA.json.rooms[0].trial.count, 0)
+  assert.equal(stA.json.rooms[0].trial.heard, false)
+
+  // Peer does not receive hz/count/heard and can reply after array normalization
+  const stB = await postAs(tokB, { op: 'state' })
+  assert.equal(stB.status, 200)
+  assert.equal(Object.hasOwn(stB.json.rooms[0].trial, 'hz'), false)
+  assert.equal(Object.hasOwn(stB.json.rooms[0].trial, 'count'), false)
+  assert.equal(stB.json.rooms[0].trial.replied, false)
+
+  const replyB = await postAs(tokB, { op: 'reply', room: 'room_norm', trial: 'trial_norm', heard: true })
+  assert.equal(replyB.status, 200)
+  assert.equal(replyB.json.rooms[0].trial.replied, true)
+  assert.equal(Object.hasOwn(replyB.json.rooms[0].trial, 'hz'), false)
+
+  const stAAfter = await postAs(tokA, { op: 'state' })
+  assert.equal(stAAfter.json.rooms[0].trial.count, 1)
+  assert.equal(stAAfter.json.rooms[0].trial.heard, true)
+
+  // Arm alarm then verify measure returns 409
+  const armed = await postAs(tokA, { op: 'arm', due: now + 60000, hz: 800 })
+  assert.equal(armed.status, 200)
+  const remeasure = await postAs(tokA, { op: 'measure', events: makeEvents([0, 5, 5, 0]) })
+  assert.equal(remeasure.status, 409)
 })

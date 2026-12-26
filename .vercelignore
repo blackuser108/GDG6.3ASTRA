@@ -1,0 +1,12 @@
+.shared-memory
+docs
+tests
+demos
+sona/tests
+sona/server.mjs
+public
+STATUS.md
+README.md
+*.sqlite*
+*.db*
+.env*

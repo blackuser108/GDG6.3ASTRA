@@ -1,20 +1,56 @@
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
-import { get, head, put, BlobPreconditionFailedError } from '@vercel/blob'
-import { check, eligible, profile, recommendRoom, phase, tones } from '../sona/domain.mjs'
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob'
+import { check, eligible, parseMeasureMeta, profile, recommendRoom, phase, tones } from '../sona/domain.mjs'
 
 const random = () => randomBytes(32).toString('hex')
 const digest = x => createHash('sha256').update(x).digest('hex')
-const derive = (pw, salt) => promisify(scrypt)(pw, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+const scryptAsync = promisify(scrypt)
+const maxScryptConcurrent = 4
+const maxScryptQueue = 16
+let scryptActive = 0
+const scryptQueue = []
+
+function derive(pw, salt) {
+  return new Promise((resolve, reject) => {
+    const runTask = () => {
+      scryptActive++
+      scryptAsync(pw, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+        .then(resolve, reject)
+        .finally(() => {
+          scryptActive--
+          const next = scryptQueue.shift()
+          if (next) next()
+        })
+    }
+    if (scryptActive < maxScryptConcurrent) {
+      runTask()
+    } else if (scryptQueue.length < maxScryptQueue) {
+      scryptQueue.push(runTask)
+    } else {
+      reject(Object.assign(new Error('Hệ thống đang bận, hãy thử lại.'), { status: 503 }))
+    }
+  })
+}
+
 const day = 86400000
 const stateKey = 'sona-state.json'
 const maxBodyBytes = 16384
-const maxRetries = 6
+const maxRetries = 10
+const maxOwnedRooms = 20
+const maxPendingInvites = 20
+const maxAuthPerUser = 8
+const maxAuthPerIp = 30
+const maxMeasuresPerUser = 6
+
+const casDelayMs = attempt => Math.min(400, 25 * (attempt + 1)) + Math.floor(Math.random() * 36)
 
 const baseHeaders = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
-  'X-Content-Type-Options': 'nosniff'
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'microphone=()'
 }
 
 function toMap(obj) {
@@ -31,11 +67,17 @@ function emptyState() {
 
 function normalizeState(raw) {
   if (!raw || typeof raw !== 'object') return emptyState()
+  const rooms = Array.isArray(raw.rooms) ? raw.rooms : []
+  for (const room of rooms) {
+    if (room?.trial) {
+      room.trial.answers = toMap(room.trial.answers)
+    }
+  }
   return {
     auth: toMap(raw.auth),
     sessions: toMap(raw.sessions),
     users: toMap(raw.users),
-    rooms: Array.isArray(raw.rooms) ? raw.rooms : [],
+    rooms,
     attempts: toMap(raw.attempts)
   }
 }
@@ -44,8 +86,8 @@ function pruneTransient(db, now) {
   for (const [id, s] of Object.entries(db.sessions)) {
     if (!s || s.expires <= now) delete db.sessions[id]
   }
-  for (const [name, a] of Object.entries(db.attempts)) {
-    if (!a || a.until <= now) delete db.attempts[name]
+  for (const [key, a] of Object.entries(db.attempts)) {
+    if (!a || a.until <= now) delete db.attempts[key]
   }
 }
 
@@ -53,6 +95,7 @@ function isConflictError(err, etag) {
   if (!err) return false
   if (err instanceof BlobPreconditionFailedError || err.name === 'BlobPreconditionFailedError') return true
   if (err.code === 'CONFLICT') return true
+  if (err.status === 409 || err.status === 412 || err.statusCode === 409 || err.statusCode === 412) return true
   if (!etag && typeof err.message === 'string' && err.message.toLowerCase().includes('already exists')) return true
   return false
 }
@@ -60,12 +103,23 @@ function isConflictError(err, etag) {
 export function createBlobStore(pathname = stateKey) {
   return {
     async load() {
-      const res = await get(pathname, {
-        access: 'private',
-        useCache: false,
-        headers: { 'Accept-Encoding': 'identity' }
-      })
-      if (!res || res.statusCode !== 200) return { data: emptyState(), etag: null }
+      let res
+      try {
+        res = await get(pathname, {
+          access: 'private',
+          useCache: false,
+          headers: { 'Accept-Encoding': 'identity' }
+        })
+      } catch (err) {
+        if (err instanceof BlobNotFoundError || err?.name === 'BlobNotFoundError') {
+          return { data: emptyState(), etag: null }
+        }
+        throw err
+      }
+      if (!res || res.statusCode === 404) return { data: emptyState(), etag: null }
+      if (res.statusCode !== 200) {
+        throw new Error(`Unexpected blob response status: ${res.statusCode}`)
+      }
       const raw = await new Response(res.stream).json()
       let etag = res.blob.etag || ''
       if (!etag || /^W\//i.test(etag)) {
@@ -108,15 +162,64 @@ export function createMemoryStore(initial = null) {
   }
 }
 
-function expectedOrigin(request) {
+function normalizeHost(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+}
+
+function buildAllowedHosts(opts = {}) {
+  const out = new Set()
+  const add = val => {
+    const h = normalizeHost(val)
+    if (h) out.add(h)
+  }
+  if (opts.allowedHosts) {
+    for (const h of opts.allowedHosts) add(h)
+  }
+  if (process.env.ALLOWED_HOSTS) {
+    for (const h of process.env.ALLOWED_HOSTS.split(',')) add(h)
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) add(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+  if (process.env.VERCEL_BRANCH_URL) add(process.env.VERCEL_BRANCH_URL)
+  if (process.env.VERCEL_URL) add(process.env.VERCEL_URL)
+  return out
+}
+
+function expectedOrigin(request, allowedHosts) {
   const url = new URL(request.url)
+  const isVercel = process.env.VERCEL === '1'
   const rawProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim().toLowerCase()
-  const proto = rawProto === 'https' || rawProto === 'http' ? rawProto : url.protocol.replace(':', '')
-  const rawHost =
+  const proto = isVercel
+    ? 'https'
+    : rawProto === 'https' || rawProto === 'http'
+      ? rawProto
+      : url.protocol.replace(':', '')
+  const rawHost = (
     request.headers.get('x-forwarded-host')?.split(',')[0].trim() ||
     request.headers.get('host')?.trim() ||
     url.host
-  return { origin: `${proto}://${rawHost}`, secure: proto === 'https' }
+  ).toLowerCase()
+  check(rawHost && !/[\s/\\@]/.test(rawHost), 'Host không hợp lệ.', 403)
+  if (allowedHosts.size > 0) {
+    check(allowedHosts.has(rawHost), 'Host không hợp lệ.', 403)
+  } else if (isVercel) {
+    check(false, 'Host không hợp lệ.', 403)
+  }
+  return { origin: `${proto}://${rawHost}`, secure: isVercel || proto === 'https' }
+}
+
+function getClientIp(request) {
+  if (process.env.VERCEL === '1') {
+    return (
+      request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+      request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+      'local'
+    )
+  }
+  return 'local'
 }
 
 function cookieHeader(token, maxAge, secure) {
@@ -133,11 +236,35 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
 async function readJsonBody(request) {
   const cl = request.headers.get('content-length')
   if (cl !== null) {
-    const len = Number(cl)
-    check(!Number.isFinite(len) || len < maxBodyBytes, 'Quá lớn.', 413)
+    check(/^\d+$/.test(cl), 'Content-Length không hợp lệ.', 400)
+    check(Number(cl) < maxBodyBytes, 'Quá lớn.', 413)
   }
-  const raw = await request.text()
-  check(Buffer.byteLength(raw, 'utf8') < maxBodyBytes, 'Quá lớn.', 413)
+  let raw
+  if (request.body && typeof request.body.getReader === 'function') {
+    const reader = request.body.getReader()
+    const chunks = []
+    let totalBytes = 0
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value || value.byteLength === 0) continue
+        const buf = Buffer.from(value)
+        totalBytes += buf.length
+        if (totalBytes >= maxBodyBytes) {
+          await reader.cancel().catch(() => {})
+          check(false, 'Quá lớn.', 413)
+        }
+        chunks.push(buf)
+      }
+    } finally {
+      reader.releaseLock()
+    }
+    raw = Buffer.concat(chunks, totalBytes).toString('utf8')
+  } else {
+    raw = await request.text()
+    check(Buffer.byteLength(raw, 'utf8') < maxBodyBytes, 'Quá lớn.', 413)
+  }
   let x
   try {
     x = JSON.parse(raw)
@@ -154,7 +281,11 @@ function runAction(db, x, sid, now, secure) {
   check(me, 'Đăng nhập để tiếp tục.', 401)
 
   const readUser = name => (Object.hasOwn(db.users, name) ? db.users[name] : {})
-  const u = Object.hasOwn(db.users, me) ? db.users[me] : (db.users[me] = {})
+  const u = Object.hasOwn(db.users, me) ? db.users[me] : {}
+  const ensureUser = () => {
+    if (!Object.hasOwn(db.users, me)) db.users[me] = u
+    return u
+  }
   const rooms = db.rooms
   const r = rooms.find(v => v.id === x.room)
   const member = Boolean(r?.people.includes(me))
@@ -167,10 +298,12 @@ function runAction(db, x, sid, now, secure) {
     a.result = 'missed'
     a.endedAt = a.due + 15000
     alarmAutoClosed = true
+    ensureUser()
   } else if (status === 'unanswered' && !a.result) {
     a.result = 'unanswered'
     a.endedAt = a.due + 60000
     alarmAutoClosed = true
+    ensureUser()
   }
   const active = ['armed', 'due', 'ringing'].includes(status)
   const target = x.target
@@ -197,18 +330,21 @@ function runAction(db, x, sid, now, secure) {
       people: v.people,
       rev: v.rev,
       pending: v.owner === me ? v.invites.filter(i => i.until > now) : [],
-      coverage: peers.length,
+      coverage: others.length >= 3 && peers.length === others.length ? peers.length : 0,
       recommendationStatus: rec.status,
       recommendation: rec.recommendation,
       trial:
         t && {
           id: t.id,
           by: t.by,
-          hz: t.hz,
           expires: t.expires,
           replied: Object.hasOwn(t.answers, me),
           ...(t.by === me
-            ? { count: Object.keys(t.answers).length, heard: Object.values(t.answers).some(Boolean) }
+            ? {
+                hz: t.hz,
+                count: Object.keys(t.answers).length,
+                heard: Object.values(t.answers).some(Boolean)
+              }
             : {})
         }
     }
@@ -226,14 +362,38 @@ function runAction(db, x, sid, now, secure) {
         headers: { 'Set-Cookie': cookieHeader('', 0, secure) }
       }
     case 'measure': {
-      const scores = profile(x.events)
-      const tone = eligible(scores).sort((aHz, bHz) => {
-        const diff = scores[tones.indexOf(bHz)] - scores[tones.indexOf(aHz)]
-        return diff || aHz - bHz
-      })[0]
-      check(tone, 'Không âm nào đạt 4/5. Giữ hồ sơ cũ nếu có. Dùng báo thức hệ thống hoặc thử lại.', 422)
-      u.profile = { scores, tone, share: false, protocol: 1, at: now, device: sid, gain: 0.025 }
-      rooms.filter(v => v.people.includes(me)).forEach(invalidate)
+      check(!active, 'Hủy báo thức trước khi đo lại.', 409)
+      const mKey = 'measure:' + me
+      const mBucket = Object.hasOwn(db.attempts, mKey) ? db.attempts[mKey] : { count: 0, until: 0 }
+      if (now >= mBucket.until) {
+        mBucket.count = 0
+        mBucket.until = now + 60000
+      }
+      check(mBucket.count < maxMeasuresPerUser, 'Hãy thử lại sau một phút.', 429)
+      mBucket.count++
+      db.attempts[mKey] = mBucket
+      try {
+        const scores = profile(x.events)
+        const meta = parseMeasureMeta(x.meta)
+        const tone = eligible(scores).sort((aHz, bHz) => {
+          const diff = scores[tones.indexOf(bHz)] - scores[tones.indexOf(aHz)]
+          return diff || aHz - bHz
+        })[0]
+        check(tone, 'Không âm nào đạt 4/5. Giữ hồ sơ cũ nếu có. Dùng báo thức hệ thống hoặc thử lại.', 422)
+        ensureUser().profile = {
+          scores,
+          tone,
+          share: false,
+          protocol: 1,
+          at: now,
+          device: sid,
+          gain: 0.025,
+          ...(meta ? { meta } : {})
+        }
+        rooms.filter(v => v.people.includes(me)).forEach(invalidate)
+      } catch (err) {
+        return { dirty: true, error: err }
+      }
       break
     }
     case 'preference':
@@ -256,6 +416,7 @@ function runAction(db, x, sid, now, secure) {
       break
     case 'create':
       check(typeof x.title === 'string' && x.title.trim() && x.title.trim().length <= 48, 'Tên phòng cần 1–48 ký tự.', 400)
+      check(rooms.filter(v => v.owner === me).length < maxOwnedRooms, 'Bạn đã đạt giới hạn 20 phòng đang sở hữu.', 409)
       rooms.push({ id: random(), title: x.title.trim(), owner: me, people: [me], invites: [], rev: 1 })
       break
     case 'invite':
@@ -264,6 +425,7 @@ function runAction(db, x, sid, now, secure) {
       check(typeof target === 'string' && Object.hasOwn(db.auth, target), 'Tài khoản không tồn tại.', 400)
       check(!r.people.includes(target), 'Tài khoản đã tham gia phòng.', 409)
       r.invites = r.invites.filter(i => i.name !== target && i.until > now)
+      check(r.invites.length < maxPendingInvites, 'Phòng đã đạt giới hạn 20 lời mời đang chờ.', 409)
       r.invites.push({ name: target, token: random(), until: now + day })
       break
     case 'revoke':
@@ -275,7 +437,7 @@ function runAction(db, x, sid, now, secure) {
       check(inv, 'Lời mời không hợp lệ hoặc đã được xử lý.', 409)
       if (x.op !== 'revoke') check(inv.name === me, 'Bạn không phải người nhận lời mời này.', 403)
       if (inv.until <= now) check(false, 'Lời mời đã hết hạn.', 409)
-      r.invites = r.invites.filter(i => i !== inv)
+      r.invites = r.invites.filter(i => i !== inv && i.until > now)
       if (x.op === 'accept') {
         if (!r.people.includes(me)) r.people.push(me)
         invalidate(r)
@@ -294,6 +456,7 @@ function runAction(db, x, sid, now, secure) {
       check(target !== r.owner, 'Chủ phòng phải chuyển quyền trước khi rời.', 409)
       check(typeof target === 'string' && r.people.includes(target), 'Thành viên không có trong phòng.', 400)
       r.people = r.people.filter(n => n !== target)
+      r.invites = r.invites.filter(i => i.until > now)
       invalidate(r)
       break
     case 'close':
@@ -305,7 +468,7 @@ function runAction(db, x, sid, now, secure) {
       check(r && member, 'Chỉ thành viên phòng mới được tạo lượt thử.', 403)
       check(p && r.people.length > 1, 'Cần hồ sơ và ít nhất hai thành viên.', 409)
       check(!r.trial || r.trial.expires <= now, 'Đang có lượt thử khác.', 409)
-      r.trial = { id: random(), by: me, hz: p.tone, expires: now + 120000, answers: {} }
+      r.trial = { id: random(), by: me, hz: p.tone, expires: now + 120000, answers: Object.create(null) }
       break
     case 'reply':
     case 'end': {
@@ -336,7 +499,7 @@ function runAction(db, x, sid, now, secure) {
           409
         )
       }
-      u.alarm = { id: random(), due: x.due, hz: x.hz, sid, created: now }
+      ensureUser().alarm = { id: random(), due: x.due, hz: x.hz, sid, created: now }
       break
     }
     case 'start':
@@ -385,8 +548,10 @@ function runAction(db, x, sid, now, secure) {
   }
 }
 
-export function createApiHandler(store = createBlobStore(), clock = Date.now) {
-  async function handleLogin(x, secure) {
+export function createApiHandler(store = createBlobStore(), clock = Date.now, opts = {}) {
+  const allowedHosts = buildAllowedHosts(opts)
+
+  async function handleLogin(x, secure, clientIp) {
     const name = x.name
     check(
       typeof name === 'string' &&
@@ -398,19 +563,32 @@ export function createApiHandler(store = createBlobStore(), clock = Date.now) {
       400
     )
 
+    const ipKey = 'ip:' + digest(clientIp).slice(0, 16)
     let cachedSalt = null
     let cachedHash = null
 
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       const { data: db, etag } = await store.load()
       const now = clock()
+
+      const ipBucket = Object.hasOwn(db.attempts, ipKey) ? db.attempts[ipKey] : { count: 0, until: 0 }
+      if (now >= ipBucket.until) {
+        ipBucket.count = 0
+        ipBucket.until = now + 60000
+      }
+      check(ipBucket.count < maxAuthPerIp, 'Hãy thử lại sau một phút.', 429)
+
       const bucket = Object.hasOwn(db.attempts, name) ? db.attempts[name] : { count: 0, until: 0 }
       if (now >= bucket.until) {
         bucket.count = 0
         bucket.until = now + 60000
       }
+      check(bucket.count < maxAuthPerUser, 'Hãy thử lại sau một phút.', 429)
+
+      ipBucket.count++
+      bucket.count++
+      db.attempts[ipKey] = ipBucket
       db.attempts[name] = bucket
-      check(++bucket.count <= 8, 'Hãy thử lại sau một phút.', 429)
 
       const record = Object.hasOwn(db.auth, name) ? db.auth[name] : null
       const salt = record?.salt || cachedSalt || random()
@@ -431,18 +609,22 @@ export function createApiHandler(store = createBlobStore(), clock = Date.now) {
       }
 
       let token = null
+      const issuedAt = clock()
+      pruneTransient(db, issuedAt)
       if (!authError) {
         token = random()
-        pruneTransient(db, now)
-        db.sessions[digest(token)] = { name, expires: now + 30 * day }
+        db.sessions[digest(token)] = { name, expires: issuedAt + 30 * day }
       }
 
       try {
         await store.save(db, etag)
       } catch (err) {
-        if (isConflictError(err, etag) && attempt + 1 < maxRetries) {
-          await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)))
-          continue
+        if (isConflictError(err, etag)) {
+          if (attempt + 1 < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, casDelayMs(attempt)))
+            continue
+          }
+          break
         }
         throw err
       }
@@ -458,18 +640,25 @@ export function createApiHandler(store = createBlobStore(), clock = Date.now) {
       const { data: db, etag } = await store.load()
       const now = clock()
       const outcome = runAction(db, x, sid, now, secure)
-      if (!outcome.dirty) return jsonResponse(outcome.body, 200, outcome.headers)
+      if (!outcome.dirty) {
+        if (outcome.error) throw outcome.error
+        return jsonResponse(outcome.body, 200, outcome.headers)
+      }
 
       pruneTransient(db, now)
       try {
         await store.save(db, etag)
       } catch (err) {
-        if (isConflictError(err, etag) && attempt + 1 < maxRetries) {
-          await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)))
-          continue
+        if (isConflictError(err, etag)) {
+          if (attempt + 1 < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, casDelayMs(attempt)))
+            continue
+          }
+          break
         }
         throw err
       }
+      if (outcome.error) throw outcome.error
       return jsonResponse(outcome.body, 200, outcome.headers)
     }
     check(false, 'Hệ thống đang bận, hãy thử lại.', 503)
@@ -485,7 +674,9 @@ export function createApiHandler(store = createBlobStore(), clock = Date.now) {
     },
     async POST(request) {
       try {
-        const expected = expectedOrigin(request)
+        const pathname = new URL(request.url).pathname
+        check(pathname === '/api' || pathname === '/api/index', 'Đường dẫn không hợp lệ.', 404)
+        const expected = expectedOrigin(request, allowedHosts)
         check(request.headers.get('origin') === expected.origin, 'Origin không hợp lệ.', 403)
         const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
         check(contentType === 'application/json', 'Content-Type phải là application/json.', 400)
@@ -494,7 +685,7 @@ export function createApiHandler(store = createBlobStore(), clock = Date.now) {
         const cookie = request.headers.get('cookie') || ''
         const sid = digest(cookie.match(/(?:^|; )sona=([a-f0-9]{64})/)?.[1] || '')
         if (x.op === 'register' || x.op === 'login') {
-          return await handleLogin(x, expected.secure)
+          return await handleLogin(x, expected.secure, getClientIp(request))
         }
         return await handleAction(x, sid, expected.secure)
       } catch (e) {

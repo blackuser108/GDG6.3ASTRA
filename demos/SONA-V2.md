@@ -1,3 +1,5 @@
+> **[ARCHIVED — bản mẫu HTML tĩnh dự phòng]** Lưu để tham khảo giao diện cũ; không triển khai lên Vercel live (chỉ tải ZIP hoặc mở cục bộ). Phiên bản hiện hành là ứng dụng `sona/` trên nhánh `main`.
+
 # Sona V2 · Phòng chung, báo thức riêng
 
 Bản V2 thay đổi phạm vi một máy trong SONA.md. Bản HTML mô phỏng bốn phiên trên một tab, không có đăng nhập, gửi lời mời, đồng bộ, đo hay phát âm thật. Tải lại sẽ đặt lại dữ liệu.

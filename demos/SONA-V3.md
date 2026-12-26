@@ -1,3 +1,5 @@
+> **[ARCHIVED — bản mẫu HTML tĩnh dự phòng]** Lưu để tham khảo và dự phòng ngoại tuyến; không triển khai lên Vercel live (chỉ tải ZIP hoặc mở cục bộ). Phiên bản hiện hành là ứng dụng `sona/` trên nhánh `main`.
+
 # Sona V3 · Đo một lần, dùng lại ở mọi phòng
 
 Giải nén toàn bộ, giữ sona-core.js cạnh tệp HTML rồi mở **sona-profile.html** bằng Chrome. Mọi tài khoản ở thanh xanh đều là vai mô phỏng trong cùng trình duyệt. Chọn **Sơ đồ V3** để xem hành trình.

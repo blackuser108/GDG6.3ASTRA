@@ -70,7 +70,7 @@ Báo cáo này tách biệt rõ bằng chứng kiểm thử tự động của *
 |---|---|---|---|
 | Thiếu Playwright (không có `NODE_PATH`) | `CHƯA CHẠY` | `2` | `CHƯA CHẠY: Thiếu Playwright. Chạy kiểm thử tay theo docs/qa/khao-sat-va-doi-chung.md` |
 | Nhánh `feat/sona-evidence` @ `4b74c7d` (có Playwright, thiếu frontend A) | `CHƯA CHẠY` | `2` | `CHƯA CHẠY: Thiếu file frontend (index.html/app.js/style.css từ nhánh A) — cần chạy trên bản ráp A+B+C` |
-| Bản ráp tạm A (`de2dab8`) + B (`fde0e01`) + C *(scratch, ~1m26s)* | **8/8 chặng PASS · FAIL cổng `console.error`** | `1` | **0 `pageerror`**, nhưng trình duyệt ghi **6 lỗi `console.error` do `404 /favicon.ico`** |
+| Bản ráp tạm A (`de2dab8`) + B (`fde0e01`) + C *(scratch, ~1m26s — trước khi vá `/favicon.ico`)* | **8/8 chặng PASS · FAIL cổng `console.error`** | `1` | **0 `pageerror`**, nhưng trình duyệt ghi **6 lỗi `console.error` do `404 /favicon.ico`** *(đã vá sau đó ở `e45983a` — xem mục 5 và 7)* |
 
 ### Chi tiết 8/8 chặng nghiệp vụ / a11y / responsive đã PASS trên bản ráp A+B+C
 
@@ -129,16 +129,32 @@ Báo cáo này tách biệt rõ bằng chứng kiểm thử tự động của *
 
 ---
 
-## 7. Xác minh sau hợp nhất A + B + C (26/12/2026 · Node v24.24.0)
+## 7. Xác minh sau hợp nhất A + B + C (26/12/2026 · Node `v24.20.0`)
 
 - **Các mốc đã hợp nhất trên nền `main` (`d343ded`):**
   - Bộ B (`feat/sona-api`): `2902fe1` (hardened `recommendRoom`, `arm`, `logout` clear cookie + 8/8 test).
   - Bộ A (`feat/sona-ui`): `db1a97d` (đồng bộ đủ 5 trạng thái `recommendationStatus`, hiển thị `endedAt`, nút `clear-once`, khôi phục focus `<dialog>`, giữ câu chữ khớp E2E).
   - Bộ C (`feat/sona-evidence`): `d7ce52d` (17/17 contract test, 8 chặng E2E Playwright, biểu mẫu trắng, README 9 mục).
-  - Vá tích hợp Gate 5: `sona/server.mjs` trả `204 No Content` cho `GET /favicon.ico` (giữ nguyên CSP `default-src 'self'`).
-- **Kết quả kiểm chứng thật trên bản hợp nhất:**
+  - Vá tích hợp Gate 5 (`e45983a`): `sona/server.mjs` trả `204 No Content` cho `GET /favicon.ico` (giữ nguyên CSP `default-src 'self'`).
+- **Kết quả kiểm chứng thật trên bản hợp nhất (trước Phase 1):**
   - `node --check sona/server.mjs sona/domain.mjs sona/app.js`: **PASS** (exit 0).
   - `node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs`: **25/25 PASS, 0 FAIL** (exit 0).
   - `node sona/tests/e2e.cjs` (Chrome thật `--mute-audio`, 4 context độc lập, `:memory:` SQLite, `390×844` & `1366×768`): **8/8 PASS, 0 pageerror, 0 console.error** (exit 0).
   - `demos/tests/{core,profile,rooms,alarm,tabs}.cjs`: **5/5 PASS** (exit 0).
 - **Chưa kiểm chứng tự động:** âm thanh loa vật lý, khảo sát sinh viên (0/10), đo đối chứng 5+5 người thật và hiệu quả đánh thức khi ngủ (giữ nguyên trạng thái `CHƯA ĐO`).
+
+---
+
+## 8. Xác minh sau hardening Phase 1 cục bộ (26/12/2026 · Node `v24.20.0`)
+
+- **Phạm vi hardening cục bộ (chưa push / chưa re-deploy Vercel live):**
+  - `vercel.json` tách `outputDirectory: "public"` (build qua `npm run build`), chặn trực tiếp `/sona/`, `/.shared-memory/`, `/docs/`, `/tests/`, `/demos/`, `/STATUS.md`, `/README.md` và bổ sung `.vercelignore`.
+  - 5 security headers gồm `Permissions-Policy: microphone=()`, `Referrer-Policy: no-referrer`, `CSP`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`.
+  - Rate limit (`auth` 8/user, 30/IP; `measure` 6/user → `429`), giới hạn `scrypt` (4 đồng thời, 16 chờ → `503`), giới hạn tài nguyên (`body < 16384` byte, 20 phòng, 20 lời mời).
+  - Chặn `measure`/`erase` khi báo thức đang hoạt động (`409`), ẩn `coverage` bộ phận (`0`), ẩn `trial.hz`/`count`/`heard` với bạn cùng phòng, hỗ trợ `meta` tùy chọn ở backend.
+- **Kết quả kiểm chứng cục bộ (Node `v24.20.0`):**
+  - `npm test` (`domain.test.mjs`, `api.test.mjs`, `evidence/contract.test.mjs`): **31/31 PASS, 0 FAIL** (exit 0).
+  - `npm run test:vercel` (`vercel-api.test.mjs`): **8/8 PASS, 0 FAIL** (exit 0).
+  - `node demos/tests/core.cjs`: **PASS** (exit 0).
+  - `node sona/tests/e2e.cjs`: **8/8 PASS** *(theo kết quả xác minh Phase 1 với Playwright ngoài repo; chưa chạy lại trong phiên chỉ sửa tài liệu do `NODE_PATH` chưa đặt)*.
+- **Lưu ý triển khai:** bản live https://sona-v3-liard.vercel.app **chưa được re-deploy** sau các thay đổi hardening Phase 1 cục bộ.

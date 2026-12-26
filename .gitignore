@@ -9,6 +9,4 @@
 *.tmp
 *.log
 node_modules/
-dist/
-.env*
-*.local
+public/

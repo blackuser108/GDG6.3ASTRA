@@ -12,12 +12,13 @@
   2. Production web: https://sona-v3-liard.vercel.app (`api/index.mjs` + `vercel.json` + Private Vercel Blob `@vercel/blob` với CAS `ifMatch`, `Accept-Encoding: identity`, fallback `head()` chống weak gzip ETag, cookie `HttpOnly; SameSite=Strict; Secure`, kiểm tra `Origin`).
 - **Nhánh tham khảo khác:** bản React thử nghiệm theo mức phát âm lượng được giữ nguyên trên nhánh `app/nghe-thu-ho-so` (không ghi đè).
 
-## Kết quả kiểm chứng gần nhất
-- `node --check api/index.mjs sona/server.mjs sona/domain.mjs sona/app.js`: PASS.
-- `node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs sona/tests/vercel-api.test.mjs`: **28/28 PASS** (0 fail).
-- `node sona/tests/e2e.cjs` (Chrome `--mute-audio`, 4 phiên cookie tách biệt, `390x844` & `1366x768`): **8/8 PASS**, `0 pageerror`, `0` unexpected `console.error`.
-- `demos/tests/{core,profile,rooms,alarm,tabs}.cjs`: **5/5 PASS**.
-- Live smoke trên https://sona-v3-liard.vercel.app: `200` `/`, `/style.css`, `/app.js`, `/demos/sona-profile.html`; `204` `/favicon.ico`; `404` `GET /api`; `403` cross-origin; 4 tài khoản đăng ký → đo 22 lượt → chia sẻ → phòng 4 người (`coverage=3`, `suggest=1200 Hz`) → đăng nhập & reload Chrome thật → dọn sạch (`0` lỗi runtime/console/page).
+## Kết quả kiểm chứng gần nhất (sau hardening Phase 1 cục bộ — chưa push/re-deploy Vercel)
+- **Tình trạng Phase 1:** `vercel.json` tách `outputDirectory: "public"` + `.vercelignore`, chặn `/demos/`, `/docs/`, `/.shared-memory/`, `/tests/`, `/sona/`, `STATUS.md`, `README.md`; 5 security headers (`Permissions-Policy: microphone=()`, `Referrer-Policy: no-referrer`, `CSP`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`); chặn `measure`/`erase` khi hẹn; rate-limit `auth`/`measure` + semaphore `scrypt`; ẩn `coverage` bộ phận & ẩn `trial.hz`/`count`/`heard` khỏi bạn cùng phòng; hỗ trợ `meta` tùy chọn ở API.
+- `npm test` (`domain.test.mjs`, `api.test.mjs`, `evidence/contract.test.mjs`): **31/31 PASS** (0 fail, Node `v24.20.0`).
+- `npm run test:vercel` (`vercel-api.test.mjs`): **8/8 PASS** (0 fail, Node `v24.20.0`).
+- `node demos/tests/core.cjs`: **PASS** (0 fail, Node `v24.20.0`).
+- `node sona/tests/e2e.cjs` (Chrome `--mute-audio`, 4 phiên cookie tách biệt, `390x844` & `1366x768`): **8/8 PASS**, `0 pageerror`, `0` unexpected `console.error` *(kết quả Phase 1 với Playwright ngoài repo)*.
+- **Lưu ý live:** bản demo HTML tĩnh (`demos/`) **không còn mở trên Vercel live** sau khi re-deploy cấu hình `outputDirectory: "public"`. Mốc smoke test Vercel cũ (`6cf6e51`) cần chạy lại sau khi push & re-deploy hardening Phase 1.
 
 ## Chưa xác minh bằng tự động hóa / Việc tiếp theo của team
 1. **Kiểm tra loa vật lý thật** trên điện thoại và laptop ở khoảng cách giường ký túc xá (toàn bộ E2E chạy `--mute-audio`; không tự suy diễn hiệu quả đánh thức khi ngủ).
