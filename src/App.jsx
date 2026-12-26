@@ -86,7 +86,7 @@ export default function App() {
     ? [`${turn}/${TOTAL_TURNS}`, 'Đang nghe thử']
     : nextAlarm
       ? [user.alarm.timeHHMM, `Báo thức của ${user.displayLabel}`]
-      : [profile ? `Mức ${stepForGain(profile.gain)}/${MAX_STEP}` : 'Chưa đo', user ? `Mức bắt đầu của ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
+      : [profile ? `Mức ${stepForGain(profile.gain)}/${MAX_STEP}` : 'Chưa đo', user ? `Hồ sơ ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
 
   // Người mới trên cùng laptop khỏi gõ lại tên thiết bị. Mức phát thì không mượn của người khác.
   const lastProfile = profile ?? users.findLast((u) => u.profile)?.profile

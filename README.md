@@ -29,7 +29,12 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:5173, tạo hồ sơ rồi chọn **Tự nghe thử**. Hồ sơ lưu trong trình duyệt, theo đúng địa chỉ này. Nếu cổng 5173 đang bận, hãy tắt chương trình đang dùng cổng đó rồi chạy lại.
+Mở http://localhost:5173 và tạo hồ sơ.
+
+1. Chọn **Tự nghe thử**, kéo tới mức vừa đủ nghe rồi nghe 22 lượt, khoảng 2 phút. Sona tìm mức nhỏ nhất bạn nghe được.
+2. Mở **Báo thức**, đặt giờ hoặc bấm **Thử sau 5 giây**. Chuông bắt đầu từ mức đó rồi to dần. Bấm **Đã nghe** để dừng.
+
+Chuông chỉ reo khi tab còn mở và máy không ngủ. Hồ sơ lưu trong trình duyệt, theo đúng địa chỉ này. Nếu cổng 5173 đang bận, hãy tắt chương trình đang dùng cổng đó rồi chạy lại.
 
 Chạy kiểm thử: `npm test`. Tạo bản build: `npm run build`.
 
