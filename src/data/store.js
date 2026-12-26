@@ -2,6 +2,7 @@
 // Các hàm sửa dữ liệu trả về bản mới, không sửa bản cũ. Tham số storage chỉ để chạy test bằng Node.
 import { LEVELS, REPEATS, TONE_HZ } from '../logic/levels.js'
 import { NORMAL_GAIN } from '../logic/room-trial.js'
+import { changeRoom } from '../logic/rooms.js'
 
 export const STORAGE_KEY = 'sona.app.v3'
 const SCHEMA_VERSION = '4.0-level'
@@ -43,6 +44,13 @@ const isAlarm = (a) =>
   isMap(a) &&
   (a.status === 'idle' || (Number.isFinite(a.triggerAtMs) && a.soundToneHz > 0 && a.startGain > 0))
 
+// Phòng phải có chủ là thành viên, và mọi mã người đều có hồ sơ.
+const isRoom = (r, users) =>
+  isMap(r) &&
+  typeof r.name === 'string' &&
+  [r.members, r.pending].every((list) => Array.isArray(list) && list.every((id) => isMap(users[id]))) &&
+  r.members.includes(r.ownerId)
+
 // Đủ những gì giao diện cần đọc. Thiếu một phần thì coi là hỏng, để ứng dụng không sập giữa chừng.
 const isValidStore = (store) =>
   isMap(store) &&
@@ -51,6 +59,8 @@ const isValidStore = (store) =>
   Array.isArray(store.calibrationSessions) &&
   Array.isArray(store.alarmLogs) &&
   Array.isArray(store.roomTrials) &&
+  isMap(store.rooms) &&
+  Object.entries(store.rooms).every(([id, r]) => isRoom(r, store.users) && r.id === id) &&
   Object.entries(store.users).every(
     ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && isAlarm(u.alarm) && /^([01]\d|2[0-3]):[0-5]\d$/.test(u.alarm.timeHHMM) && isAlarm(u.quickTest) && (u.profile === null || isProfile(u.profile)),
   )
@@ -95,6 +105,7 @@ const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().t
 const newUser = (id, displayLabel) => ({
   id,
   displayLabel,
+  share: false,
   profile: null,
   alarm: { timeHHMM: '07:00', ...idle },
   quickTest: { ...idle },
@@ -118,7 +129,8 @@ export function saveUserProfile(store, userId, { trials, heardTurns, ...result }
   const session = { id: newId('cal'), userId, mode: 'self_test', createdAt: testedAt, trials, heardTurns, ...result }
   return {
     ...store,
-    users: { ...store.users, [userId]: { ...user, profile } },
+    // Đo lại thì chia sẻ tự tắt: người dùng phải đồng ý lại với kết quả mới.
+    users: { ...store.users, [userId]: { ...user, share: false, profile } },
     calibrationSessions: [...store.calibrationSessions, session],
   }
 }
@@ -130,6 +142,27 @@ export function raiseStartLevel(store, userId) {
   if (!level) return store
   const profile = { ...user.profile, level, gain: user.profile.levelGains[level], status: 'raised' }
   return { ...store, users: { ...store.users, [userId]: { ...user, profile } } }
+}
+
+export const setShare = (store, userId, share) => ({
+  ...store,
+  users: { ...store.users, [userId]: { ...store.users[userId], share } },
+})
+
+export function createRoom(store, { ownerId, name }) {
+  const id = newId('room')
+  const room = { id, name: name.trim(), ownerId, members: [ownerId], pending: [], createdAt: new Date().toISOString() }
+  return { ...store, activeRoomId: id, rooms: { ...store.rooms, [id]: room } }
+}
+
+export const setActiveRoom = (store, roomId) => ({ ...store, activeRoomId: roomId })
+
+// action và options: xem changeRoom trong src/logic/rooms.js. Chỉ sửa store.rooms.
+export function updateRoom(store, roomId, action, options) {
+  const { [roomId]: room, ...others } = store.rooms
+  if (!room) return store
+  const next = changeRoom(room, action, options)
+  return { ...store, rooms: next ? { ...store.rooms, [roomId]: next } : others }
 }
 
 // Lưu mọi lần thử đã đủ câu trả lời, kể cả lần không đạt.

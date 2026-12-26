@@ -37,9 +37,10 @@ export function Screen({ tag, title, children }) {
   )
 }
 
-// Lưới số lượt để người dùng đánh dấu lượt nào nghe thấy.
+// Lưới số lượt để người dùng đánh dấu lượt nào nghe thấy. onChange nhận một hàm tính từ danh sách mới nhất,
+// nên bấm rất nhanh nhiều ô cũng không mất ô nào.
 export function TurnGrid({ total, heard, onChange }) {
-  const toggle = (n) => onChange(heard.includes(n) ? heard.filter((x) => x !== n) : [...heard, n])
+  const toggle = (n) => onChange((list) => (list.includes(n) ? list.filter((x) => x !== n) : [...list, n]))
   return (
     <div className="mt-5 grid grid-cols-5 gap-2.5">
       {Array.from({ length: total }, (_, i) => i + 1).map((n) => {

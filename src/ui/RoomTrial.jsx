@@ -276,8 +276,8 @@ function TrialResult({ trial, nameOf }) {
           <thead>
             <tr className="text-sm">
               <th className={cell + ' text-left!'}>Số lượt nghe thấy</th>
-              <th className={cell}>{nameOf(trial.setterId)}<br /><span className="font-normal text-soft">đặt chuông, {trial.distancesCm[trial.setterId]} cm</span></th>
-              {peers.map((id) => <th key={id} className={cell}>{nameOf(id)}<br /><span className="font-normal text-soft">{trial.distancesCm[id]} cm</span></th>)}
+              <th className={cell}>{nameOf(trial.setterId)}<br /><span className="font-normal text-soft">đặt chuông<br />{trial.distancesCm[trial.setterId]}&nbsp;cm</span></th>
+              {peers.map((id) => <th key={id} className={cell}>{nameOf(id)}<br /><span className="font-normal text-soft">{trial.distancesCm[id]}&nbsp;cm</span></th>)}
               <th className={cell}>Tổng các bạn</th>
             </tr>
           </thead>
