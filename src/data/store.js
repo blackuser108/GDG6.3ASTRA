@@ -98,7 +98,8 @@ export function saveStore(store, storage = window.localStorage) {
 
 // Một lần hẹn. Mức bắt đầu được chép lại lúc hẹn, nên sửa hồ sơ sau đó không làm đổi chuông đã hẹn.
 // rangAt: lúc âm thật sự bắt đầu phát, null nếu chưa phát được.
-const idle = { status: 'idle', triggerAtMs: null, soundToneHz: null, startGain: null, rangAt: null }
+// soundAt: đợt phát hiện tại bắt đầu lúc nào, null nếu đang im, ví dụ vừa tải lại trang mà chưa bật âm.
+const idle = { status: 'idle', triggerAtMs: null, soundToneHz: null, startGain: null, rangAt: null, soundAt: null }
 
 const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 
@@ -181,6 +182,7 @@ const armed = ({ profile }, triggerAtMs) => ({
   soundToneHz: profile.toneHz,
   startGain: profile.gain,
   rangAt: null,
+  soundAt: null,
 })
 
 export const scheduleAlarm = (store, userId, { timeHHMM, triggerAtMs }) =>
@@ -191,10 +193,15 @@ export const scheduleQuickTest = (store, userId, triggerAtMs) =>
 
 export const cancelAlarm = (store, userId, kind) => updateAlarm(store, userId, kind, idle)
 
-export const markRinging = (store, userId, kind, rangAt) => {
+// Gọi mỗi khi chuông bắt đầu phát, kể cả phát lại. Giờ tự dừng luôn tính từ lần phát đầu.
+export const markRinging = (store, userId, kind, time) => {
   const alarm = store.users[userId][kind]
-  return alarm.status === 'armed' ? updateAlarm(store, userId, kind, { status: 'ringing', rangAt }) : store
+  if (alarm.status === 'idle') return store
+  return updateAlarm(store, userId, kind, { status: 'ringing', rangAt: alarm.rangAt ?? time, soundAt: time })
 }
+
+export const markSilent = (store, userId, kind) =>
+  store.users[userId][kind].soundAt ? updateAlarm(store, userId, kind, { soundAt: null }) : store
 
 // Kết thúc một lần reo và ghi phản hồi. status: 'heard' | 'no_response' | 'missed' (tới giờ mà chưa phát được âm).
 // Chỉ ghi khi đúng lần hẹn đó còn hiệu lực, nên hai tab cùng gọi cũng chỉ có một bản ghi.
