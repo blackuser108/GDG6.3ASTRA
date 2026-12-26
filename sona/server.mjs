@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { check, eligible, profile, recommendRoom, phase, tones } from './domain.mjs'
 
 const random = () => randomBytes(32).toString('hex')
@@ -319,6 +319,13 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         const [file, type] = files[req.url]
         res.setHeader('Content-Type', type + '; charset=utf-8')
         return res.end(read(file))
+      }
+      if (req.method === 'GET' && /^\/assets\/(?:[a-z0-9-]+\.svg|fonts\/[a-z0-9-]+\.woff2)$/.test(req.url)) {
+        const assetUrl = new URL('.' + req.url, import.meta.url)
+        if (existsSync(assetUrl)) {
+          res.setHeader('Content-Type', req.url.endsWith('.svg') ? 'image/svg+xml; charset=utf-8' : 'font/woff2')
+          return res.end(readFileSync(assetUrl))
+        }
       }
       if (req.method === 'GET' && req.url === '/favicon.ico') {
         res.statusCode = 204

@@ -3,134 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f9f8f3">
+  <meta name="theme-color" content="#f6f8ff">
   <title>Sona · Báo thức cá nhân</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="mark" viewBox="0 0 48 48">
-      <circle cx="24" cy="24" r="24" fill="currentColor"/>
-      <path d="M10 23v3m7-9v14m7-21v28m7-21v14m7-8v3" stroke="#fff9e9" stroke-width="3.6" stroke-linecap="round"/>
-    </symbol>
-  </svg>
   <div id="app">
     <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
     <section id="auth" aria-labelledby="authTitle">
-      <div class="cover">
-        <svg class="landscape" aria-hidden="true" viewBox="0 0 640 820" preserveAspectRatio="xMidYMax slice">
-          <defs>
-            <linearGradient id="sky" x2="0" y2="1">
-              <stop stop-color="#a4cfca"/>
-              <stop offset=".32" stop-color="#f8e5bd"/>
-              <stop offset=".58" stop-color="#ffb57c"/>
-            </linearGradient>
-            <linearGradient id="sun" x2="0" y2="1">
-              <stop stop-color="#ff873f"/>
-              <stop offset="1" stop-color="#f8562d"/>
-            </linearGradient>
-            <linearGradient id="water" x2="0" y2="1">
-              <stop stop-color="#ffdda9"/>
-              <stop offset="1" stop-color="#79aca1"/>
-            </linearGradient>
-            <filter id="grain">
-              <feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" stitchTiles="stitch"/>
-              <feColorMatrix type="saturate" values="0"/>
-            </filter>
-            <path id="tree" d="M0 0l-4 27 2-2-6 17 4-1-7 15 6-2-9 18 12-5v16h4V67l12 5-8-18 5 2-7-15 4 1-6-17 2 2Z"/>
-            <g id="grove">
-              <use href="#tree" transform="translate(0 26) scale(.68)"/>
-              <use href="#tree" x="13"/>
-              <use href="#tree" transform="translate(28 16) scale(.83)"/>
-              <use href="#tree" transform="translate(40 35) scale(.54)"/>
-            </g>
-          </defs>
-          <path fill="url(#sky)" d="M0 0h640v820H0z"/>
-          <g stroke="#fffae2" fill="none" opacity=".8">
-            <circle cx="390" cy="447" r="124"/>
-            <circle cx="390" cy="447" r="146"/>
-            <circle cx="390" cy="447" r="173"/>
-            <circle cx="390" cy="447" r="207"/>
-          </g>
-          <circle cx="390" cy="447" r="102" fill="url(#sun)"/>
-          <g stroke="#174440" stroke-width="2.6" stroke-linecap="round" fill="none">
-            <path d="M163 337q11-1 17 8 3-11 15-14M202 367q8-2 14 4 3-8 12-10M221 317q6 0 10 4 2-6 8-7"/>
-          </g>
-          <path fill="#d9a37f" d="M0 445Q55 413 108 451T214 469Q244 455 285 483T370 488Q420 458 456 455T533 421Q571 395 640 393V550H0Z"/>
-          <path fill="#8f9981" d="M0 398C87 384 125 476 208 479S271 499 350 511Q425 485 466 485C516 485 595 410 640 425V541H0Z"/>
-          <path fill="#487e75" d="M0 412C49 424 69 452 107 460S155 477 169 493Q191 510 315 528L0 556ZM640 452Q576 452 508 501L411 530H640Z"/>
-          <path fill="url(#water)" d="M0 528H640V820H0Z"/>
-          <g stroke="#fff4c9" stroke-linecap="round" fill="none">
-            <path stroke-width="4" d="M339 530h113m-90 8h62m-112 7h108m-56 11h77m-105 6h66m-48 13h65m-94 9h44m21 5h58m-109 13h64m-29 14h42m-91 14h67m14 12h30m-80 20h41"/>
-            <path stroke-width="2" d="M300 535h54m55 7h56m-145 14h29m58 14h52m-162 1h39m-28 27h52m71 14h72m-206 9h49m-52 31h31m-47 22h54m20 9h53m-89 18h51"/>
-          </g>
-          <g fill="#26625f">
-            <path d="M0 455Q64 487 94 509T222 541L0 569ZM640 465Q609 504 538 536L466 551L640 569Z"/>
-            <use href="#grove" transform="translate(17 430) scale(.75)"/>
-            <use href="#grove" transform="translate(52 462) scale(.54)"/>
-            <use href="#grove" transform="translate(88 479) scale(.5)"/>
-            <use href="#grove" transform="translate(557 488) scale(.44)"/>
-            <use href="#grove" transform="translate(589 450) scale(.7)"/>
-          </g>
-          <g fill="#154e4b">
-            <path d="M0 491C80 581 197 575 276 610L0 676ZM640 526Q563 574 485 580T410 597L640 620Z"/>
-            <use href="#grove" transform="translate(10 413) scale(1.7)"/>
-            <use href="#grove" transform="translate(87 481) scale(1.13)"/>
-            <use href="#grove" transform="translate(133 526) scale(.8)"/>
-            <use href="#grove" transform="translate(184 559) scale(.52)"/>
-            <use href="#grove" transform="translate(521 538) scale(.58)"/>
-            <use href="#grove" transform="translate(555 492) scale(1)"/>
-            <use href="#grove" transform="translate(596 435) scale(1.55)"/>
-          </g>
-          <g fill="#0c3838">
-            <path d="M0 554Q171 600 235 690T640 741V820H0Z"/>
-            <path d="M640 531Q582 634 440 657T215 788H640Z"/>
-            <use href="#grove" transform="translate(0 413) scale(2.6)"/>
-            <use href="#grove" transform="translate(86 541) scale(1.8)"/>
-            <use href="#grove" transform="translate(511 577) scale(1.4)"/>
-            <use href="#grove" transform="translate(567 416) scale(2.5)"/>
-          </g>
-          <path d="M0 0h640v820H0z" filter="url(#grain)" opacity=".17"/>
-        </svg>
-        <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Sona</div>
-        <p class="tagline">Chung một phòng.<br>Riêng một <em>nhịp.</em></p>
-        <p class="cover-note">Chọn âm báo bạn dễ nhận ra<br>và bạn cùng phòng ít nghe thấy.</p>
-      </div>
-      <div class="auth-side">
-        <form id="authForm" class="stack">
-          <p class="eyebrow">Báo thức cá nhân</p>
-          <h1 id="authTitle">Đăng nhập</h1>
-          <label for="username">Tên tài khoản</label>
-          <input id="username" name="name" autocomplete="username" autocapitalize="none" spellcheck="false"
-            required minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" title="3–24 ký tự gồm chữ thường a–z, số hoặc dấu _" aria-describedby="nameHint">
-          <small id="nameHint">3–24 ký tự gồm chữ thường a–z, số hoặc dấu _</small>
-          <label for="password">Mật khẩu</label>
-          <div class="password-field">
-            <input id="password" type="password" name="password" autocomplete="current-password"
-              required minlength="12" maxlength="128" aria-describedby="passwordHint">
-            <button type="button" id="passwordToggle" class="ghost" data-action="toggle-password" aria-label="Hiện mật khẩu" aria-pressed="false">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/>
-              </svg>
-            </button>
+      <div class="auth-card">
+        <div class="cover-wrap">
+          <div class="cover">
+            <img class="landscape" src="/assets/auth-scene.svg" alt="" aria-hidden="true">
+            <div class="cover-top">
+              <div class="brand cover-brand">
+                <img src="/assets/logo-sona-light.svg" width="32" height="32" alt="" aria-hidden="true">
+                <span>Sona</span>
+              </div>
+              <p class="tagline">Chung một phòng.<br>Riêng một <em>nhịp</em>.</p>
+            </div>
+            <div class="cover-footer">
+              <p class="cover-note">Chọn âm báo bạn dễ nhận ra và bạn cùng phòng ít nghe thấy.</p>
+              <div class="soni-sleepy soni-sleepy-lg" aria-hidden="true">
+                <img class="sl-0" src="/assets/sleepy-00.svg" alt="">
+                <img class="sl-1a" src="/assets/sleepy-01.svg" alt="">
+                <img class="sl-1b" src="/assets/sleepy-01.svg" alt="">
+                <img class="sl-2" src="/assets/sleepy-02.svg" alt="">
+                <img class="sl-3" src="/assets/sleepy-03.svg" alt="">
+                <img class="sl-4" src="/assets/sleepy-04.svg" alt="">
+                <img class="sl-5" src="/assets/sleepy-05.svg" alt="">
+                <img class="sl-6a" src="/assets/sleepy-06.svg" alt="">
+                <img class="sl-6b" src="/assets/sleepy-06.svg" alt="">
+                <img class="sl-7a" src="/assets/sleepy-07.svg" alt="">
+                <img class="sl-7b" src="/assets/sleepy-07.svg" alt="">
+                <img class="sl-8" src="/assets/sleepy-08.svg" alt="">
+                <img class="sl-9" src="/assets/sleepy-09.svg" alt="">
+                <img class="sl-10" src="/assets/sleepy-10.svg" alt="">
+                <img class="sl-11" src="/assets/sleepy-11.svg" alt="">
+                <span class="soni-z">z</span>
+              </div>
+            </div>
           </div>
-          <small id="passwordHint">12–128 ký tự</small>
-          <button class="primary" id="authSubmit" type="submit">Đăng nhập</button>
-          <button class="ghost" type="button" id="authToggle" data-action="toggle-auth">Chưa có tài khoản? Tạo tài khoản</button>
-        </form>
+        </div>
+        <div class="auth-side">
+          <form id="authForm" class="stack">
+            <p class="eyebrow">Báo thức cá nhân</p>
+            <h1 id="authTitle">Đăng nhập</h1>
+            <div class="auth-field">
+              <label for="username">Tên tài khoản</label>
+              <input id="username" name="name" placeholder="vd: an_ktx402" autocomplete="username" autocapitalize="none" spellcheck="false"
+                required minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" title="3–24 ký tự gồm chữ thường a–z, số hoặc dấu _" aria-describedby="nameHint">
+              <small id="nameHint">3–24 ký tự gồm chữ thường a–z, số hoặc dấu _</small>
+            </div>
+            <div class="auth-field">
+              <label for="password">Mật khẩu</label>
+              <div class="password-field">
+                <input id="password" type="password" name="password" placeholder="Nhập ít nhất 12 ký tự" autocomplete="current-password"
+                  required minlength="12" maxlength="128" aria-describedby="passwordHint">
+                <button type="button" id="passwordToggle" class="ghost icon-btn" data-action="toggle-password" aria-label="Hiện mật khẩu" aria-pressed="false">
+                  <img src="/assets/icon-eye.svg" width="20" height="20" alt="" aria-hidden="true">
+                </button>
+              </div>
+              <small id="passwordHint">12–128 ký tự</small>
+            </div>
+            <button class="primary auth-submit" id="authSubmit" type="submit">Đăng nhập</button>
+            <div class="auth-switch-row">
+              <button class="ghost link-btn" type="button" id="authToggle" data-action="toggle-auth">Chưa có tài khoản? Tạo tài khoản</button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
-    <header id="header" hidden>
-      <button type="button" class="brand ghost" data-action="alarm" aria-label="Sona, về báo thức"><svg aria-hidden="true"><use href="#mark"/></svg>Sona</button>
-      <nav id="nav" aria-label="Điều hướng chính"></nav>
-      <div id="account"></div>
-    </header>
-    <main id="view" tabindex="-1" hidden></main>
-    <footer id="footer" hidden>
-      <span>Đo khi thức · Giữ máy thức và tab mở</span>
-      <div><button class="ghost" data-action="help">Hướng dẫn</button><button class="ghost" data-action="privacy">Quyền riêng tư</button></div>
-    </footer>
+
+    <div id="shell" class="app-shell">
+      <header id="header" hidden>
+        <button type="button" class="brand ghost" data-action="alarm" aria-label="Sona, về báo thức">
+          <img src="/assets/logo-sona.svg" width="30" height="30" alt="" aria-hidden="true">
+          <span>Sona</span>
+        </button>
+        <nav id="nav" aria-label="Điều hướng chính"></nav>
+        <div id="account"></div>
+      </header>
+      <main id="view" tabindex="-1" hidden></main>
+      <footer id="footer" hidden>
+        <span>Đo khi thức · Giữ máy thức và tab mở</span>
+        <div class="footer-links">
+          <button type="button" class="ghost" data-action="help">Hướng dẫn</button>
+          <button type="button" class="ghost" data-action="privacy">Quyền riêng tư</button>
+        </div>
+      </footer>
+    </div>
     <dialog id="dialog" aria-label="Thông tin Sona"></dialog>
     <noscript>Vui lòng bật JavaScript để sử dụng Sona.</noscript>
   </div>

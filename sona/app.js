@@ -30,7 +30,27 @@ const row = (...children) => box('row', ...children);
 const spread = (...children) => box('row between', ...children);
 const card = (...children) => box('panel stack', ...children);
 const title = s => el('h2', {}, s);
-const head = (kicker, label) => box('page-head', text(kicker,'eyebrow'), el('h1',{},label));
+const assetImg = (file, size) => el('img', {src:'/assets/' + file, width:size, height:size, alt:'', 'aria-hidden':'true'});
+function soniSleepy(extra = '') {
+  const parts = [
+    ['sl-0','sleepy-00.svg'],['sl-1a','sleepy-01.svg'],['sl-1b','sleepy-01.svg'],
+    ['sl-2','sleepy-02.svg'],['sl-3','sleepy-03.svg'],['sl-4','sleepy-04.svg'],
+    ['sl-5','sleepy-05.svg'],['sl-6a','sleepy-06.svg'],['sl-6b','sleepy-06.svg'],
+    ['sl-7a','sleepy-07.svg'],['sl-7b','sleepy-07.svg'],['sl-8','sleepy-08.svg'],
+    ['sl-9','sleepy-09.svg'],['sl-10','sleepy-10.svg'],['sl-11','sleepy-11.svg']
+  ];
+  return el('div', {class:('soni-sleepy ' + extra).trim(), 'aria-hidden':'true'},
+    ...parts.map(([cls, file]) => el('img', {class:cls, src:'/assets/' + file, alt:''})),
+    el('span', {class:'soni-z'}, 'z'));
+}
+function safetyStrip() {
+  return box('modal-safety-strip', assetImg('soni-listening.svg', 56),
+    box('', el('strong', {}, 'Nhắc nhở an toàn · Gain 0,025'),
+      el('p', {}, '22 lượt ngắn gồm 2 lượt im lặng kiểm chứng. Không thu microphone.')));
+}
+const head = (kicker, label, right = null) => box('page-head',
+  box('page-head-left', text(kicker,'eyebrow'), el('h1',{},label)),
+  right && box('page-head-right', right));
 
 function notify(message = '', type = 'success') {
   clearTimeout(noticeTimer);
@@ -240,24 +260,71 @@ async function answer(heard) {
     'Đã lưu hồ sơ. Chia sẻ với phòng đang tắt.');
 }
 function measureView() {
-  const n = measuring.events.length + 1;
-  return box('panel stack focus-card',
-    spread(text('Tự nghe thử','eyebrow'),button('stop-measure','Dừng ngay','danger')),
-    el('progress',{max:22,value:n,'aria-label':'Tiến độ nghe thử'}),
-    box('center stack', text('Lượt ' + n + ' / 22','big-number'),
-      el('p',{id:'turnPrompt','aria-live':'polite'},'Lắng nghe…'),
-      row(button('answer','Nghe thấy','primary',{disabled:true,'data-value':'yes'}),
-          button('answer','Không nghe thấy','',{disabled:true,'data-value':'no'}))));
+  const done = measuring.events.length, n = done + 1, pct = Math.round((done / 22) * 100);
+  const cells = Array.from({length: 22}, (_, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    let cls = 'trial-cell', mark = '·';
+    if (i < done) {
+      const yes = measuring.events[i].heard;
+      cls += yes ? ' is-yes' : ' is-no';
+      mark = yes ? '✓' : '–';
+    } else if (i === done) {
+      cls += ' is-now';
+      mark = '▶';
+    }
+    return box(cls, el('span', {class:'tc-num'}, num), el('span', {class:'tc-mark'}, mark));
+  });
+  const aside = el('aside', {class:'m-aside'},
+    box('',
+      box('m-aside-top', el('span', {class:'m-aside-brand'}, 'Sona'), el('span', {class:'m-aside-tag'}, 'BLIND TEST · 22 LƯỢT')),
+      el('h2', {class:'m-aside-title'}, 'Tự nghe thử (Ẩn mẫu)'),
+      el('p', {class:'m-aside-desc'}, 'Tần số Hz và 2 lượt im lặng kiểm chứng đều được ẩn hoàn toàn để kết quả phản hồi khách quan nhất.')),
+    box('m-aside-mascot', assetImg('soni-listening.svg', 76),
+      box('', el('strong', {}, 'Soni đang lắng nghe'),
+        el('p', {}, 'Nghe xong mỗi lượt, bấm “Có nghe thấy” hoặc “Không nghe thấy”. Có thể dừng bất cứ lúc nào.'))),
+    box('m-req-list',
+      ...[
+        ['01', 'Ẩn tên mẫu / tần số Hz'],
+        ['02', 'Thanh tiến độ + số lượt'],
+        ['03', 'Nút dừng ngay rõ ràng'],
+        ['04', 'Lưới 22 lượt theo trạng thái']
+      ].map(([no, lbl]) => box('m-req-item', el('span', {class:'m-req-num'}, no), el('span', {}, lbl)))));
+  const body = box('m-body',
+    spread(
+      box('',
+        el('div', {class:'m-body-kicker'}, 'NGHE & NHẬP PHẢN HỒI · GAIN 0,025'),
+        el('h1', {class:'m-heading'},
+          el('span', {class:'big-number'}, 'Lượt ' + n + ' / 22'),
+          el('span', {}, ' · Mẫu đang được ẩn'))),
+      button('stop-measure', '■ Dừng ngay', 'danger')),
+    box('blind-banner',
+      box('blind-left',
+        box('blind-wave', ...Array.from({length: 6}, () => el('span'))),
+        box('', el('div', {class:'blind-kicker'}, 'MẪU ÂM ĐÃ ẨN (BLIND TEST)'),
+          el('p', {id:'turnPrompt', 'aria-live':'polite'}, measuring.ready ? 'Bạn có nghe thấy âm vừa rồi?' : 'Lắng nghe…')))),
+    box('progress-card',
+      box('progress-head', el('span', {}, 'Tiến độ hoàn thành bài nghe thử'), el('strong', {}, done + ' / 22 lượt (' + pct + '%)')),
+      el('progress', {max:22, value:done, 'aria-label':'Tiến độ nghe thử'}),
+      el('div', {id:'trial-grid', 'aria-hidden':'true'}, ...cells),
+      box('grid-legend',
+        box('legend-item', el('i', {class:'leg-box leg-yes'}), el('span', {}, '✓ Có nghe')),
+        box('legend-item', el('i', {class:'leg-box leg-no'}), el('span', {}, '– Không nghe')),
+        box('legend-item', el('i', {class:'leg-box leg-now'}), el('span', {}, '▶ Lượt hiện tại')),
+        box('legend-item', el('i', {class:'leg-box leg-todo'}), el('span', {}, '· Chưa tới')))),
+    box('measure-actions',
+      button('answer', '✓ Có nghe thấy', 'primary measure-btn', {disabled:!measuring.ready, 'data-value':'yes'}),
+      button('answer', '– Không nghe thấy', 'measure-btn', {disabled:!measuring.ready, 'data-value':'no'})));
+  return box('measure-shell', aside, body);
 }
 function emptyProfile() {
-  return box('panel stack hero',text('Bắt đầu với Sona','eyebrow'),title('Tạo hồ sơ âm'),
+  return box('panel stack hero', text('Bắt đầu với Sona','eyebrow'), title('Tạo hồ sơ âm'),
     text('Nghe 22 lượt ngắn để tìm âm bạn dễ nhận ra. Có 2 lượt im lặng. Bạn vẫn có thể tham gia phòng trước khi đo.'),
-    row(button('measure','Tạo hồ sơ âm','primary'),button('rooms','Xem phòng','secondary')));
+    row(button('measure','Tạo hồ sơ âm','primary'), button('rooms','Xem phòng')));
 }
 function profileView() {
   const p = state.profile;
   if (!p) return emptyProfile();
-  return box('grid',card(title('Kết quả nghe thử'),text('Chọn âm bạn nghe được ít nhất 4 trong 5 lượt.'),
+  return box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Chọn âm bạn nghe được ít nhất 4 trong 5 lượt.'),
     tones.map((hz,i) => box('score',
       el('span',{},hz + ' Hz'),
       el('progress',{value:p.scores[i],max:5,'aria-label':hz + ' Hz'}),
@@ -268,7 +335,7 @@ function profileView() {
       row(el('button',{type:'submit',class:'primary'},'Lưu thay đổi'),
         button('measure','Đo lại','',{disabled:active(state.alarm)}))),
     active(state.alarm) && text('Hủy báo thức đang chờ trước khi đo lại.')),
-    card(title('Thông tin hồ sơ'),text('Đã đo lúc ' + new Date(p.at).toLocaleString('vi-VN')),
+    card(text('Cài đặt cá nhân','eyebrow'), title('Thông tin hồ sơ'), text('Đã đo lúc ' + new Date(p.at).toLocaleString('vi-VN')),
       !p.same && text('Phiên mới. Hãy thử loa trước khi dùng âm đã lưu.','hint'),
       el('label',{},el('input',{type:'checkbox',id:'share',checked:p.share}),' Chia sẻ để tính gợi ý'),
       text('Áp dụng cho mọi phòng bạn tham gia. Bạn cùng phòng không xem được điểm của bạn.'),
@@ -289,9 +356,9 @@ function adviceStatus(r, hz) {
 }
 function roomAdvice() {
   const r = selected(), hz = suggestion(r);
-  if (!r) return card(text('Phòng của bạn','eyebrow'),title('Chưa có phòng'),
+  if (!r) return card(text('Phòng của bạn','eyebrow'), title('Chưa có phòng'),
     text('Bạn vẫn có thể đặt báo thức riêng. Thêm bạn cùng phòng để nhận gợi ý âm.'),
-    row(button('create','Phòng mới'),button('invites','Lời mời','ghost')));
+    row(button('create','Phòng mới'), button('invites','Lời mời','ghost link-btn')));
   const status = adviceStatus(r, hz);
   const message = !state.profile ? 'Đo hồ sơ âm để nhận gợi ý.' : ({
     solo: 'Phòng mới có một mình bạn. Cần ít nhất 3 bạn cùng phòng để so sánh.',
@@ -309,7 +376,7 @@ function roomAdvice() {
       once && !active(state.alarm) && button('clear-once','Dùng lại âm mặc định','ghost'),
       button('default','Đặt làm mặc định')),
     text('Gợi ý dựa trên kết quả khi thức. Âm lượng, vị trí và loa có thể làm thay đổi kết quả.','hint'),
-    button('rooms','Quản lý phòng','ghost'));
+    button('rooms','Quản lý phòng','ghost link-btn'));
 }
 function currentTone() { return once?.hz ?? state?.profile?.tone; }
 function nextDue() {
@@ -328,28 +395,45 @@ function remaining(due) {
   const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
   return 'Còn ' + parts.map(n => String(n).padStart(2, '0')).join(':');
 }
+function ringLeft(due) {
+  const left = Math.max(0, Math.ceil((due + 60000 - now()) / 1000));
+  return 'Tự dừng sau 00:' + String(left).padStart(2, '0') + ' giây';
+}
 function alarmView() {
   const a = state.alarm;
-  if (!state.profile) return box('grid',emptyProfile(),roomAdvice());
-  if (active(a)) return box('grid',card(
-    text(a.local ? 'Đã hẹn trên phiên này' : 'Đã hẹn ở phiên khác','eyebrow'),
-    el('h2',{class:'big-number'},clock(a.due)),
-    spread(text(dueLabel(a.due) + ' · ' + a.hz + ' Hz'),
-      el('span',{id:'remaining',class:'badge',role:'timer'},remaining(a.due))),
-    text(a.local ? (audibleId === a.id ? 'Đã bật âm cho lần này' : 'Chỉ hiện trên màn hình') : 'Chỉ phiên đặt mới phát báo thức.'),
-    text('Giữ máy thức và tab mở. Khi tải lại, âm thanh sẽ tắt.','hint'),
-    button('cancel','Hủy báo thức','danger')),roomAdvice());
+  if (!state.profile) return box('grid grid-equal', emptyProfile(), roomAdvice());
+  if (active(a)) {
+    const statusText = a.local ? (audibleId === a.id ? 'Đã bật âm cho lần này' : 'Chỉ hiện trên màn hình') : 'Chỉ phiên đặt mới phát báo thức.';
+    return box('grid',
+      box('panel armed-card',
+        box('alarm-head-dark',
+          box('',
+            el('div', {class:'alarm-head-kicker'}, a.local ? 'Đã hẹn trên phiên này' : 'Đã hẹn ở phiên khác'),
+            el('h2', {}, 'Đang canh báo thức'),
+            el('div', {class:'alarm-head-meta'}, dueLabel(a.due) + ' · ' + a.hz + ' Hz')),
+          soniSleepy()),
+        box('armed-body',
+          box('giant-clock-card',
+            el('div', {class:'giant-kicker'}, 'GIỜ HẸN BÁO THỨC'),
+            el('div', {class:'big-number giant-time'}, clock(a.due)),
+            el('span', {id:'remaining', class:'badge', role:'timer'}, remaining(a.due))),
+          box('status-note', statusText + ' · Giữ máy thức và tab mở. Khi tải lại, âm thanh sẽ tắt.'),
+          button('cancel','Hủy báo thức','danger wide'))),
+      roomAdvice());
+  }
   const result = {ack:'Đã ghi nhận phản hồi.',cancelled:'Đã hủy báo thức.',blocked:'Trình duyệt đã chặn âm thanh.',
     unanswered:'Không có phản hồi sau 60 giây.',missed:'Đã bỏ lỡ giờ hẹn.'};
-  return box('grid',card(
-    spread(text('Giờ báo thức','eyebrow'),el('span',{class:'badge',id:'day'},dueLabel(nextDue()))),
+  return box('grid', card(
+    spread(text('Giờ báo thức','eyebrow'), el('span',{class:'badge',id:'day'},dueLabel(nextDue()))),
     el('input',{type:'time',id:'time',class:'time',value:time,'aria-label':'Giờ báo thức',required:true}),
-    spread(title(currentTone() + ' Hz'),button('speaker','Thử loa')),
+    spread(title(currentTone() + ' Hz'), button('speaker','Thử loa')),
     el('label',{},el('input',{id:'sound',type:'checkbox',checked:enableSound,disabled:checkedHz!==currentTone()}),' Bật âm lần này'),
     el('p',{id:'soundHint',class:'hint'},soundHint()),
-    button('arm','Đặt báo thức','primary wide'),button('fast','Thử sau 5 giây'),
-    a && result[a.phase] && text(result[a.phase] + ' (' + clock(a.due) + ' · ' + a.hz + ' Hz' +
-      (a.endedAt ? ' · dừng ' + clock(a.endedAt) : '') + ')')),roomAdvice());
+    button('arm','Đặt báo thức','primary auth-submit wide'),
+    button('fast','Thử sau 5 giây'),
+    a && result[a.phase] && box('status-note', result[a.phase] + ' (' + clock(a.due) + ' · ' + a.hz + ' Hz' +
+      (a.endedAt ? ' · dừng ' + clock(a.endedAt) : '') + ')')),
+    roomAdvice());
 }
 function soundHint() {
   return enableSound ? 'Giữ tab mở, máy thức và loa ở mức nhỏ.' :
@@ -358,35 +442,37 @@ function soundHint() {
 
 function trialPanel(r) {
   const t = r.trial;
-  if (!t) return box('stack',title('Thử trong phòng'),
+  if (!t) return box('stack', title('Thử trong phòng'),
     text('Giảm âm lượng và báo trước cho các bạn. Chỉ máy bạn phát thử âm mặc định một lần.'),
     button('trial','Phát thử','',{disabled:!state.profile || active(state.alarm) || r.people.length < 2}));
   if (t.by === state.me) {
-    return box('stack',title('Đang thử âm'),text(t.count + '/' + (r.people.length-1) + ' phản hồi'),
+    return box('stack', title('Đang thử âm'), text(t.count + '/' + (r.people.length-1) + ' phản hồi'),
       text(t.heard ? 'Có bạn nghe thấy.' : t.count === r.people.length-1 ? 'Không ai nghe thấy.' : 'Đang chờ phản hồi.'),
       button('end','Kết thúc thử'));
   }
-  return box('stack',title(t.by + ' đang thử âm'), t.replied ? text('Đã gửi phản hồi.') :
-    row(button('reply','Nghe thấy','primary',{'data-value':'yes'}),button('reply','Không nghe thấy')));
+  return box('stack', title(t.by + ' đang thử âm'), t.replied ? text('Đã gửi phản hồi.') :
+    row(button('reply','Nghe thấy','primary',{'data-value':'yes'}), button('reply','Không nghe thấy')));
 }
 function roomsView() {
   const r = selected(), owner = r?.owner === state.me;
-  return box('grid',
-    card(spread(title('Danh sách phòng'),button('create','+ Phòng mới','primary')),
+  return box('grid grid-rooms',
+    card(spread(title('Danh sách phòng'), button('create','+ Phòng mới','primary')),
       state.rooms.map(v => button('select-room',v.title,'room-link',{
         'data-id':v.id,'aria-current':String(v.id===roomId)})),
       !r && text('Tạo phòng hoặc nhận lời mời từ bạn cùng phòng.'),
-      button('invites','Xem lời mời','ghost')),
-    !r ? card(title('Phòng chung, giờ riêng'),text('Mỗi người tự đặt báo thức. Khi bạn rời phòng, hồ sơ âm vẫn được giữ.')) :
+      box('invites-center', button('invites','Xem lời mời','ghost'))),
+    !r ? card(title('Phòng chung, giờ riêng'),
+      text('Mỗi người tự đặt báo thức. Khi bạn rời phòng, hồ sơ âm vẫn được giữ.'),
+      box('privacy-footer-row', el('span', {class:'privacy-tag'}, 'SONA · PRIVACY FIRST'), assetImg('soni-wake.svg', 82))) :
     card(spread(title(r.title), owner && button('invite','Mời','primary')),
       r.people.map(name => box('member row between',
         el('strong',{},name === state.me ? name+' (bạn)' : name),
         name===r.owner ? el('span',{class:'badge'},'Chủ phòng') : owner &&
           row(button('transfer-confirm','Chuyển chủ','ghost',{'data-target':name}),
               button('remove-confirm','Gỡ','ghost',{'data-target':name})))),
-      r.pending.map(i => spread(text(i.name+' · Đang chờ'),button('revoke','Hủy mời','ghost',{'data-token':i.token}))),
+      r.pending.map(i => spread(text(i.name+' · Đang chờ'), button('revoke','Hủy mời','ghost',{'data-token':i.token}))),
       trialPanel(r),
-      owner ? box('stack',r.people.length>1 && text('Chuyển quyền trước khi rời. Chỉ xóa phòng khi còn một mình.'),
+      owner ? box('stack', r.people.length>1 && text('Chuyển quyền trước khi rời. Chỉ xóa phòng khi còn một mình.'),
         button('close-confirm','Xóa phòng','danger',{disabled:r.people.length>1})) :
         button('remove-confirm','Rời phòng','danger',{'data-target':state.me})));
 }
@@ -394,21 +480,38 @@ function invitesModal() {
   modal('Lời mời', !state.invites.length && text('Chưa có lời mời nào.'),
     ...state.invites.map(i => {
       const attrs = {'data-token':i.token,'data-id':i.room};
-      return box('stack',title(i.title),text('Từ '+i.owner),
-        row(button('accept','Tham gia','primary',attrs),button('decline','Từ chối','',attrs)));
-    }));
+      return box('stack', title(i.title), text('Từ '+i.owner),
+        row(button('accept','Tham gia','primary',attrs), button('decline','Từ chối','',attrs)));
+    }),
+    !state.invites.length && safetyStrip());
 }
 function roomForm(create) {
   modal(create ? 'Phòng mới' : 'Mời thành viên',
     el('form',{id:create?'createForm':'inviteForm',class:'stack','data-id':selected()?.id},
       el('label',{},create?'Tên phòng':'Tên tài khoản',
         el('input',{name:'value',required:true,maxlength:create?48:24,autocomplete:'off'})),
-      el('button',{class:'primary',type:'submit'},create?'Tạo phòng':'Gửi lời mời')));
+      el('button',{class:'primary auth-submit',type:'submit'},create?'Tạo phòng':'Gửi lời mời')));
 }
 function ringView() {
-  return box('panel stack focus-card center',text('Báo thức của bạn','eyebrow'),
-    el('h1',{class:'big-number'},clock(state.alarm.due)),text(state.alarm.hz+' Hz'),
-    button('ack','Đã nghe','primary wide'),button('cancel','Dừng không xác nhận','ghost'));
+  const a = state.alarm;
+  const r = selected();
+  const meta = a.hz + ' Hz · ' + (audibleId === a.id ? 'Đã bật âm' : 'Chỉ hiện trên màn hình') + (r ? ' · ' + r.title : '');
+  return box('ring-shell',
+    box('alarm-head-ring',
+      box('',
+        el('div', {class:'alarm-head-kicker'}, 'ĐANG REO · BÁO THỨC CÁ NHÂN'),
+        el('h1', {}, 'Dậy thôi, ' + state.me + '!'),
+        el('div', {class:'alarm-head-meta'}, meta),
+        box('celestial-row', assetImg('icon-sun.svg', 24), assetImg('icon-galaxy.svg', 24), assetImg('icon-note.svg', 24), assetImg('icon-star.svg', 24))),
+      assetImg('soni-wake.svg', 104)),
+    box('ring-body',
+      box('giant-clock-card',
+        el('div', {class:'giant-kicker'}, 'ĐẾN GIỜ THỨC GIẤC'),
+        el('div', {class:'big-number giant-time'}, clock(a.due)),
+        el('div', {id:'ringCountdown', class:'ring-auto-stop'}, ringLeft(a.due))),
+      button('ack', '✓ Đã nghe · Tắt báo thức', 'ring-ack-btn wide'),
+      el('p', {class:'ring-helper'}, 'Chạm nút lớn màu xanh chanh ở trên để xác nhận đã thức dậy.'),
+      button('cancel', 'Dừng không xác nhận')));
 }
 function render() {
   const ring = state?.alarm?.phase === 'ringing' && state.alarm.local;
@@ -429,11 +532,15 @@ function render() {
   $('#account').replaceChildren(
     button('invites','Lời mời'+(state.invites.length?' ('+state.invites.length+')':''),'ghost'),
     button('account',state.me));
+  const headRight = page === 'alarm'
+    ? soniSleepy()
+    : page === 'profile'
+      ? [box('celestial-row', assetImg('icon-note.svg', 26), assetImg('icon-clock.svg', 26), assetImg('icon-star.svg', 26)), assetImg('soni-listening.svg', 82)]
+      : box('celestial-row', assetImg('icon-moon.svg', 26), assetImg('icon-galaxy.svg', 26), assetImg('icon-cloud.svg', 26));
   const body = page === 'alarm' ? alarmView() : page === 'rooms' ? roomsView() : profileView();
   view.replaceChildren(head(page==='alarm'?'Nhịp thức của bạn':page==='rooms'?'Không gian chung':'Cá nhân hóa',
-    page==='alarm'?'Báo thức của tôi':pages[page]), body);
-}
-function toggleAuth(register) {
+    page==='alarm'?'Báo thức của tôi':pages[page], headRight), body);
+}function toggleAuth(register) {
   registering = register;
   $('#authTitle').textContent = $('#authSubmit').textContent = register?'Tạo tài khoản':'Đăng nhập';
   $('#authToggle').textContent = register?'Đã có tài khoản? Đăng nhập':'Chưa có tài khoản? Tạo tài khoản';
@@ -496,6 +603,11 @@ async function tick() {
     const label = remaining(a.due);
     if (counter.textContent !== label) counter.textContent = label;
   }
+  const ringCounter = $('#ringCountdown');
+  if (ringCounter && a) {
+    const label = ringLeft(a.due);
+    if (ringCounter.textContent !== label) ringCounter.textContent = label;
+  }
   if (a?.local && ['armed','due'].includes(a.phase) && now() >= a.due && now() < a.due+15000) {
     let origin = false;
     try { origin = sessionStorage.getItem('sona-schedule') === a.id; } catch {}
@@ -542,7 +654,9 @@ async function handle(b) {
     case 'logout': return mutate('logout');
     case 'measure': return modal('Chuẩn bị nghe thử',
       text('Tháo tai nghe, đặt âm lượng nhỏ và giữ nguyên vị trí. Mỗi lượt chọn điều bạn thực sự nghe thấy. Dừng ngay nếu khó chịu.'),
-      text('Đo lại thành công sẽ thay hồ sơ và tắt chia sẻ.'),button('begin','Bắt đầu đo','primary'));
+      text('Đo lại thành công sẽ thay hồ sơ và tắt chia sẻ.'),
+      safetyStrip(),
+      button('begin','Bắt đầu đo','primary auth-submit'));
     case 'begin': return measure();
     case 'answer': return answer(value==='yes');
     case 'erase-confirm': return confirmAction('erase','Xóa hồ sơ âm?','Kết quả nghe thử sẽ bị xóa. Phòng vẫn được giữ.');

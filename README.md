@@ -145,7 +145,7 @@ Xem chi tiết kết quả chạy thật, danh sách ca biên đối chiếu và
 ## Pre-existing Code & Templates (MANDATORY)
 
 - Không sử dụng mã sản phẩm viết trước 08:35 ngày 26/12/2026.
-- Chỉ sử dụng API chuẩn của Node.js 24 (`node:http`, `node:sqlite`, `node:crypto`), API chuẩn của trình duyệt, Web Audio API, gói `@vercel/blob` (cho adapter triển khai Vercel tại `api/index.mjs`; bản chạy cục bộ `node sona/server.mjs` không cần gói ngoài) và Playwright (cài ngoài repo) phục vụ kiểm thử E2E.
+- Chỉ sử dụng API chuẩn của Node.js 24 (`node:http`, `node:sqlite`, `node:crypto`), API chuẩn của trình duyệt, Web Audio API, gói `@vercel/blob` (cho adapter triển khai Vercel tại `api/index.mjs`; bản chạy cục bộ `node sona/server.mjs` không cần gói ngoài), bộ font mã nguồn mở `Be Vietnam Pro`, `Outfit`, `JetBrains Mono` (Google Fonts, SIL OFL 1.1, tự lưu cục bộ trong `sona/assets/fonts/` để chạy ngoại tuyến và tuân thủ CSP), tài nguyên SVG từ bản thiết kế Figma của thành viên Thảo trong `sona/assets/`, và Playwright (cài ngoài repo) phục vụ kiểm thử E2E.
 
 ---
 
