@@ -294,9 +294,9 @@ function roomAdvice() {
     row(button('create','Phòng mới'),button('invites','Lời mời','ghost')));
   const status = adviceStatus(r, hz);
   const message = !state.profile ? 'Đo hồ sơ âm để nhận gợi ý.' : ({
-    solo: 'Phòng mới có một mình bạn. Mời thêm ít nhất 3 bạn cùng phòng để so sánh.',
+    solo: 'Phòng mới có một mình bạn. Cần ít nhất 3 bạn cùng phòng để so sánh.',
     insufficient: 'Cần ít nhất 3 bạn cùng phòng để so sánh.',
-    incomplete: 'Chưa đủ hồ sơ đã chia sẻ trong phòng này.',
+    incomplete: 'Chưa đủ hồ sơ đã chia sẻ.',
     suggest: 'Bạn nghe được âm này và các bạn có tổng lượt nghe thấp hơn âm mặc định.',
     keep: 'Chưa có âm phù hợp hơn âm hiện tại.'
   }[status] || 'Chưa có âm phù hợp hơn âm hiện tại.');
