@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sona - Phiếu đo</title>
+<style>
+@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12pt/1.45 "Segoe UI",Arial,sans-serif;color:#000;margin:0 auto;max-width:182mm}
+section{break-after:page;}section:last-child{break-after:auto}
+header{display:flex;justify-content:space-between;border-bottom:1.5pt solid;padding-bottom:2mm}h1{font-size:20pt;margin:5mm 0 3mm}h2{font-size:13pt;margin:5mm 0 2mm}p{margin:2mm 0}
+.check{list-style:none;padding:0;margin:0}.check li::before{content:"☐ "}.line{display:flex;gap:3mm;align-items:end;min-height:8.5mm}.line i{flex:1;border-bottom:.75pt solid}
+.opts{margin:4mm 0}.note{margin-top:6mm;border:.75pt solid;padding:2mm 3mm}
+table{border-collapse:collapse;width:100%;margin:3mm 0}th,td{border:.75pt solid;padding:2mm;text-align:center;height:10mm}tr>th:first-child{text-align:left}
+.cond th:first-child{width:76mm}.cond td{width:35mm}.order{table-layout:fixed}.order th,.order td{padding:1mm;font-size:10pt;text-align:center}.order th:first-child{width:14mm}.sum td{text-align:right;color:#444}.sum th{font-size:10.5pt}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm}.cell{border:.75pt solid;height:17mm;display:grid;place-items:center;font-size:18pt}
+</style>
+</head>
+<body>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tờ 1. Điều kiện đo</h1>
+<p>Người điều khiển laptop điền trước khi phát lượt đầu tiên.</p>
+<h2>Trước khi đo</h2>
+<ul class="check">
+<li>Cả ba người đồng ý tham gia và biết có thể dừng bất cứ lúc nào</li>
+<li>Đã rút tai nghe, tắt âm thông báo và các tab có tiếng khác</li>
+<li>Đã chọn chuông thường, và sẽ không đổi trong suốt lần đo</li>
+<li>Mỗi người ngồi yên một chỗ, có tờ riêng, không nhìn tờ của nhau</li>
+</ul>
+<h2>Điều kiện</h2>
+<p class="line"><span>Laptop (hãng, đời máy)</span><i></i></p><p class="line"><span>Vị trí đặt laptop</span><i></i></p><p class="line"><span>Âm lượng hệ thống (%)</span><i></i></p><p class="line"><span>Chuông thường đang dùng</span><i></i></p>
+<table class="cond"><tr><th></th><th>P1</th><th>P2</th><th>P3</th></tr>
+<tr><th>Khoảng cách tới laptop (cm)</th><td></td><td></td><td></td></tr>
+<tr><th>Người đặt chuông (chọn 1)</th><td></td><td></td><td></td></tr></table>
+<p class="opts">Độ ồn: &nbsp; ☐ Yên &nbsp;&nbsp; ☐ Có tiếng nói nhỏ &nbsp;&nbsp; ☐ Ồn</p>
+<p class="line"><span>Tiếng ồn cụ thể (quạt, nói chuyện...)</span><i></i></p>
+<h2>Giờ đo</h2>
+<table><tr><th></th><th>Bắt đầu</th><th>Kết thúc</th></tr>
+<tr><th>Phần 1: 15 lượt</th><td></td><td></td></tr>
+<tr><th>Phần 2: 10 lượt kiểm tra lại</th><td></td><td></td></tr></table>
+<p class="opts">Giữa hai phần, laptop, chỗ ngồi và âm lượng: &nbsp; ☐ Giữ nguyên &nbsp;&nbsp; ☐ Có đổi (phải đo lại từ đầu)</p>
+<p class="line"><span>Sự cố, lý do đo lại</span><i></i></p><p><b>Giữ lại mọi lần đo, kể cả lần có kết quả xấu.</b></p>
+</section>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tờ 2. Phần của P1</h1>
+<p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy thì để nguyên. Không chắc cũng để nguyên.</p>
+<p>Số lượt hiện trên màn hình laptop. Không nói, không ra hiệu và không nhìn tờ của người khác.</p>
+<h2>Phần 1: 15 lượt</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 1</p>
+<h2>Phần 2: 10 lượt kiểm tra lại</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 2</p>
+<h2>Ghi chú</h2><p class="line"><span>Có lúc nào khó chịu hoặc bị phân tâm không? Ở lượt nào?</span><i></i></p><p class="line"><i></i></p>
+<p class="note">Chỉ ghi mã P1, không ghi tên thật. Giữ kín tờ này đến khi cả ba người điền xong.</p></section>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tờ 3. Phần của P2</h1>
+<p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy thì để nguyên. Không chắc cũng để nguyên.</p>
+<p>Số lượt hiện trên màn hình laptop. Không nói, không ra hiệu và không nhìn tờ của người khác.</p>
+<h2>Phần 1: 15 lượt</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 1</p>
+<h2>Phần 2: 10 lượt kiểm tra lại</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 2</p>
+<h2>Ghi chú</h2><p class="line"><span>Có lúc nào khó chịu hoặc bị phân tâm không? Ở lượt nào?</span><i></i></p><p class="line"><i></i></p>
+<p class="note">Chỉ ghi mã P2, không ghi tên thật. Giữ kín tờ này đến khi cả ba người điền xong.</p></section>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tờ 4. Phần của P3</h1>
+<p><b>Khoanh tròn số của lượt bạn nghe thấy.</b> Không nghe thấy thì để nguyên. Không chắc cũng để nguyên.</p>
+<p>Số lượt hiện trên màn hình laptop. Không nói, không ra hiệu và không nhìn tờ của người khác.</p>
+<h2>Phần 1: 15 lượt</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span><span class="cell">11</span><span class="cell">12</span><span class="cell">13</span><span class="cell">14</span><span class="cell">15</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 1</p>
+<h2>Phần 2: 10 lượt kiểm tra lại</h2><div class="grid"><span class="cell">1</span><span class="cell">2</span><span class="cell">3</span><span class="cell">4</span><span class="cell">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell">10</span></div>
+<p class="opts">☐ Tôi không nghe thấy lượt nào trong phần 2</p>
+<h2>Ghi chú</h2><p class="line"><span>Có lúc nào khó chịu hoặc bị phân tâm không? Ở lượt nào?</span><i></i></p><p class="line"><i></i></p>
+<p class="note">Chỉ ghi mã P3, không ghi tên thật. Giữ kín tờ này đến khi cả ba người điền xong.</p></section>
+<section><header><b>Sona · Phiếu đo</b><span>Lần đo số ____ &nbsp; Ngày ____/____</span></header><h1>Tờ 5. Tổng hợp</h1>
+<p><b>Chỉ điền mỗi phần khi cả ba người đã xong phần đó và ứng dụng đã hiện đáp án.</b></p>
+<h2>Phần 1: 15 lượt</h2>
+<p>Chép thứ tự phát từ ứng dụng.</p><table class="order"><tr><th>Lượt</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th></tr><tr><th>Âm</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
+<table class="sum"><tr><th>Mẫu</th><th>Người đặt chuông: P__</th><th>Bạn 1: P__</th><th>Bạn 2: P__</th><th>Tổng 2 bạn</th></tr><tr><th>A</th><td>/5</td><td>/5</td><td>/5</td><td>/10</td></tr><tr><th>B</th><td>/5</td><td>/5</td><td>/5</td><td>/10</td></tr><tr><th>C</th><td>/5</td><td>/5</td><td>/5</td><td>/10</td></tr></table>
+<p class="line"><span>Âm được chọn, hoặc chuông thường</span><i></i></p>
+<h2>Phần 2: 10 lượt kiểm tra lại</h2>
+<p>Chép thứ tự phát từ ứng dụng. Ghi T cho chuông thường.</p><table class="order"><tr><th>Lượt</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr><tr><th>Âm</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
+<table class="sum"><tr><th></th><th>Người đặt chuông: P__</th><th>Bạn 1: P__</th><th>Bạn 2: P__</th><th>Tổng 2 bạn</th></tr><tr><th>Chuông thường (trước)</th><td>/5</td><td>/5</td><td>/5</td><td>/10</td></tr><tr><th>Âm được chọn (sau)</th><td>/5</td><td>/5</td><td>/5</td><td>/10</td></tr></table>
+<p class="line"><span>Kết luận và lý do</span><i></i></p>
+<p class="note">Đây là số đo thật, đo khi đang thức. Kết quả chỉ đúng với các điều kiện ở tờ 1.</p></section>
+</body>
+</html>
