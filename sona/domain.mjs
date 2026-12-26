@@ -47,16 +47,14 @@ export function recommendRoom({ ownerScores, preferred, peerCount, comparablePee
   if (
     !validScores(ownerScores) ||
     !tones.includes(preferred) ||
+    !eligible(ownerScores).includes(preferred) ||
     !Array.isArray(comparablePeerScores) ||
-    comparablePeerScores.length < peerCount ||
+    comparablePeerScores.length !== peerCount ||
     !comparablePeerScores.every(validScores)
   ) {
     return { status: 'incomplete', recommendation: null }
   }
   const options = eligible(ownerScores)
-  if (!options.length) {
-    return { status: 'incomplete', recommendation: null }
-  }
   const cost = hz => comparablePeerScores.reduce((sum, p) => sum + p[tones.indexOf(hz)], 0)
   options.sort(
     (a, b) =>

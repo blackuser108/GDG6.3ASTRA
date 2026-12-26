@@ -59,7 +59,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
   }
 
   // All domain writes and authorization checks execute synchronously in one SQLite transaction.
-  function action(x, sid, now) {
+  function action(x, sid, now, res) {
     const me = get('SELECT name FROM session WHERE id=? AND expires>?', sid, now)?.name
     check(me, 'Đăng nhập để tiếp tục.', 401)
 
@@ -131,7 +131,9 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         break
       case 'logout':
         check(!active || a.sid !== sid, 'Hủy báo thức ở phiên này trước khi đăng xuất.', 409)
+        if (alarmAutoClosed) save('u:' + me, u)
         run('DELETE FROM session WHERE id=?', sid)
+        res?.setHeader('Set-Cookie', 'sona=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
         return {}
       case 'measure': {
         const scores = profile(x.events)
@@ -185,8 +187,6 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         check(inv, 'Lời mời không hợp lệ hoặc đã được xử lý.', 409)
         if (x.op !== 'revoke') check(inv.name === me, 'Bạn không phải người nhận lời mời này.', 403)
         if (inv.until <= now) {
-          r.invites = r.invites.filter(i => i !== inv)
-          save('rooms', rooms)
           check(false, 'Lời mời đã hết hạn.', 409)
         }
         r.invites = r.invites.filter(i => i !== inv)
@@ -244,9 +244,8 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
       case 'arm': {
         check(!active && p, 'Cần hồ sơ và không có báo thức đang chạy.', 409)
         check(Number.isSafeInteger(x.due) && x.due > now && x.due <= now + 26 * 3600000, 'Giờ hẹn không hợp lệ.', 400)
-        if (x.hz === p.tone) {
-          check(eligible(p.scores).includes(x.hz), 'Âm chưa đạt 4/5.', 400)
-        } else {
+        check(tones.includes(x.hz) && eligible(p.scores).includes(x.hz), 'Âm chưa đạt 4/5.', 400)
+        if (x.hz !== p.tone) {
           check(r && member, 'Không thuộc phòng để dùng gợi ý.', 403)
           const rv = roomView(r)
           check(
@@ -347,7 +346,7 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
       } else {
         db.exec('BEGIN IMMEDIATE')
         try {
-          result = action(x, sid, clock())
+          result = action(x, sid, clock(), res)
           db.exec('COMMIT')
         } catch (e) {
           db.exec('ROLLBACK')

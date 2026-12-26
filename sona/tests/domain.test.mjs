@@ -88,6 +88,26 @@ test('recommendRoom status contract and tie-break fixtures', () => {
     }),
     { status: 'incomplete', recommendation: null }
   )
+  // preferred below 4/5 threshold -> incomplete (must not keep ineligible tone)
+  assert.deepEqual(
+    recommendRoom({
+      ownerScores: [2, 5, 0, 0],
+      preferred: 800,
+      peerCount: 3,
+      comparablePeerScores: [[0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0]]
+    }),
+    { status: 'incomplete', recommendation: null }
+  )
+  // extra peer entries beyond peerCount -> incomplete
+  assert.deepEqual(
+    recommendRoom({
+      ownerScores: [5, 4, 0, 0],
+      preferred: 800,
+      peerCount: 3,
+      comparablePeerScores: [[3, 0, 0, 0], [2, 1, 0, 0], [2, 0, 0, 0], [0, 0, 0, 0]]
+    }),
+    { status: 'incomplete', recommendation: null }
+  )
 
   // suggest (strictly lower peer cost)
   const sug = recommendRoom({

@@ -32,7 +32,7 @@ async function startTestServer(initialNow = 1798250000000) {
       const setCookie = res.headers.get('set-cookie')
       if (setCookie) cookie = setCookie.split(';')[0]
       const data = await res.json()
-      return { status: res.status, data }
+      return { status: res.status, data, setCookie }
     }
     return { call, getCookie: () => cookie }
   }
@@ -213,9 +213,11 @@ test('alarm lifecycle, erase guard, concurrent start, endedAt, and exact boundar
     await tab2.call({ op: 'login', name: 'alarm_an', password: 'safe_password_123' })
     await tab1.call({ op: 'measure', events: makeEvents([5, 4, 0, 0]) })
 
-    // Cannot arm in the past or > 26h
+    // Cannot arm in the past, > 26h, invalid hz, or ineligible hz without room
     assert.equal((await tab1.call({ op: 'arm', due: env.getNow() - 10, hz: 800 })).status, 400)
     assert.equal((await tab1.call({ op: 'arm', due: env.getNow() + 27 * 3600000, hz: 800 })).status, 400)
+    assert.equal((await tab1.call({ op: 'arm', due: env.getNow() + 5000, hz: 999 })).status, 400)
+    assert.equal((await tab1.call({ op: 'arm', due: env.getNow() + 5000, hz: 1800 })).status, 400)
 
     // 1. Arm + erase guard + double-arm guard + cancel
     const due1 = env.getNow() + 5000
@@ -287,6 +289,17 @@ test('alarm lifecycle, erase guard, concurrent start, endedAt, and exact boundar
     const afterPref = await tab1.call({ op: 'state' })
     assert.equal(afterPref.data.alarm.hz, 800)
     assert.equal(afterPref.data.profile.tone, 1200)
+
+    // Logout right after missed boundary persists missed + endedAt and clears cookie
+    env.advance(5000 + 15000)
+    const out = await tab1.call({ op: 'logout' })
+    assert.equal(out.status, 200)
+    assert.ok(out.setCookie?.includes('Max-Age=0'))
+    const tab3 = env.client()
+    await tab3.call({ op: 'login', name: 'alarm_an', password: 'safe_password_123' })
+    const afterLogout = await tab3.call({ op: 'state' })
+    assert.equal(afterLogout.data.alarm.phase, 'missed')
+    assert.equal(afterLogout.data.alarm.endedAt, due6 + 15000)
   } finally {
     await env.close()
   }
