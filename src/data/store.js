@@ -1,20 +1,24 @@
 // Kho dữ liệu trong trình duyệt. Khung ngoài theo docs/T-003-data-schema.md, riêng hồ sơ lưu mức phát thay cho tần số.
 // Các hàm sửa dữ liệu trả về bản mới, không sửa bản cũ. Tham số storage chỉ để chạy test bằng Node.
 import { LEVELS, REPEATS, TONE_HZ } from '../logic/levels.js'
+import { NORMAL_GAIN } from '../logic/room-trial.js'
 
 export const STORAGE_KEY = 'sona.app.v3'
 const SCHEMA_VERSION = '4.0-level'
 const FREQUENCY_SCHEMA = '3.0-profile'
+
+// Chuông thường khác T-003: cùng âm với Sona và cùng mức trần, để không lợi cho bên nào.
+const soundCatalog = [
+  { id: 'SONA', freqHz: TONE_HZ, label: 'Âm Sona', durationMs: 1000, type: 'sine' },
+  { id: 'NORMAL', freqHz: TONE_HZ, label: 'Chuông thường', gain: NORMAL_GAIN, durationMs: 1000, type: 'sine' },
+]
 
 const emptyStore = () => ({
   schemaVersion: SCHEMA_VERSION,
   updatedAt: new Date().toISOString(),
   activeUserId: null,
   activeRoomId: null,
-  soundCatalog: [
-    { id: 'SONA', freqHz: TONE_HZ, label: 'Âm Sona', durationMs: 1000, type: 'sine' },
-    { id: 'NORMAL', freqHz: 880, label: 'Chuông thường', gain: 0.25, durationMs: 1000, type: 'square' },
-  ],
+  soundCatalog,
   users: {},
   rooms: {},
   calibrationSessions: [],
@@ -46,6 +50,7 @@ const isValidStore = (store) =>
   isMap(store.users) &&
   Array.isArray(store.calibrationSessions) &&
   Array.isArray(store.alarmLogs) &&
+  Array.isArray(store.roomTrials) &&
   Object.entries(store.users).every(
     ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && isAlarm(u.alarm) && /^([01]\d|2[0-3]):[0-5]\d$/.test(u.alarm.timeHHMM) && isAlarm(u.quickTest) && (u.profile === null || isProfile(u.profile)),
   )
@@ -71,7 +76,7 @@ export function loadStore(storage = window.localStorage) {
   } catch {
     // Không đọc được, xử lý như dữ liệu hỏng ở dưới.
   }
-  if (isValidStore(store)) return store
+  if (isValidStore(store)) return { ...store, soundCatalog }
   // Dữ liệu cũ hoặc hỏng: giữ bản sao, không trộn vào hồ sơ đo thật.
   storage.setItem(`${STORAGE_KEY}.ban-sao`, raw)
   return store?.schemaVersion === FREQUENCY_SCHEMA && isMap(store.users) ? fromFrequencySchema(store) : emptyStore()
@@ -117,6 +122,19 @@ export function saveUserProfile(store, userId, { trials, heardTurns, ...result }
     calibrationSessions: [...store.calibrationSessions, session],
   }
 }
+
+// Người dùng tự tăng một mức sau khi thử trong phòng không đạt. Số đếm của lần đo giữ nguyên.
+export function raiseStartLevel(store, userId) {
+  const user = store.users[userId]
+  const level = LEVELS[LEVELS.indexOf(user.profile.level) + 1]
+  if (!level) return store
+  const profile = { ...user.profile, level, gain: user.profile.levelGains[level], status: 'raised' }
+  return { ...store, users: { ...store.users, [userId]: { ...user, profile } } }
+}
+
+// Lưu mọi lần thử đã đủ câu trả lời, kể cả lần không đạt.
+export const addRoomTrial = (store, trial) => ({ ...store, roomTrials: [...store.roomTrials, trial] })
+export const newTrialId = () => newId('rt')
 
 // kind: 'alarm' là giờ đã đặt, 'quickTest' là "Thử sau 5 giây". Hai loại lưu riêng nên không ghi đè nhau.
 const updateAlarm = (store, userId, kind, change) => {

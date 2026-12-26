@@ -4,7 +4,7 @@ import {
   buildSelfTest, clampCenter, countSelfTest, findStartLevel, gainForStep, levelGainsAround, stepForGain,
 } from '../logic/levels.js'
 import { TURN_SECONDS, playPreview, startListening } from '../audio/player.js'
-import { Actions, Button, ErrorNote, LevelList, Note, Screen } from './parts.jsx'
+import { Actions, Button, ErrorNote, LevelList, Note, Screen, TurnGrid } from './parts.jsx'
 
 const field = 'mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 font-medium'
 const DURATION = `${Math.floor((TOTAL_TURNS * TURN_SECONDS) / 60)} phút ${(TOTAL_TURNS * TURN_SECONDS) % 60} giây`
@@ -143,16 +143,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
     return (
       <Screen key="review" tag={tag} title="Xem lại các lượt đã nghe">
         <p className="text-soft">Ô xanh là lượt bạn đã ghi có nghe. Bấm vào ô để sửa. Không nghe thấy lượt nào vẫn nộp được.</p>
-        <div className="mt-5 grid grid-cols-5 gap-2.5">
-          {trials.current.map((_, i) => {
-            const marked = heard.includes(i + 1)
-            return (
-              <Button key={i} kind={marked ? 'primary' : 'plain'} aria-pressed={marked} aria-label={`Lượt ${i + 1}`} onClick={() => toggle(i + 1)} className="px-0!">
-                {i + 1}
-              </Button>
-            )
-          })}
-        </div>
+        <TurnGrid total={TOTAL_TURNS} heard={heard} onChange={setHeard} />
         <Actions>
           <Button kind="primary" onClick={() => setStep('result')}>Nộp {heard.length} lượt nghe thấy</Button>
           <Button onClick={() => backToSetup('Đã bỏ lần thử vừa rồi, không lưu.')}>Bỏ, thử lại</Button>

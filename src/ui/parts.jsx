@@ -37,6 +37,19 @@ export function Screen({ tag, title, children }) {
   )
 }
 
+// Lưới số lượt để người dùng đánh dấu lượt nào nghe thấy.
+export function TurnGrid({ total, heard, onChange }) {
+  const toggle = (n) => onChange(heard.includes(n) ? heard.filter((x) => x !== n) : [...heard, n])
+  return (
+    <div className="mt-5 grid grid-cols-5 gap-2.5">
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+        const marked = heard.includes(n)
+        return <Button key={n} kind={marked ? 'primary' : 'plain'} aria-pressed={marked} aria-label={`Lượt ${n}`} onClick={() => toggle(n)} className="px-0!">{n}</Button>
+      })}
+    </div>
+  )
+}
+
 // Số lượt nghe thấy ở từng mức, từ nhỏ tới to.
 export function LevelList({ counts, levelGains, startLevel }) {
   return (

@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { MAX_STEP, TOTAL_TURNS, centerOf, stepForGain } from './logic/levels.js'
-import { STORAGE_KEY, loadStore, saveStore, addUser, setActiveUser, saveUserProfile } from './data/store.js'
+import {
+  STORAGE_KEY, loadStore, saveStore, addRoomTrial, addUser, raiseStartLevel, saveUserProfile, setActiveUser,
+} from './data/store.js'
+import { ROOM_TURNS } from './logic/room-trial.js'
 import Sidebar, { NameForm } from './ui/Sidebar.jsx'
 import ListeningTest from './ui/ListeningTest.jsx'
 import { AlarmNotices, AlarmScreen, EnableSound, RingScreen } from './ui/Alarm.jsx'
+import RoomTrial from './ui/RoomTrial.jsx'
 import { useAlarms } from './ui/useAlarms.js'
 import { Actions, Button, ErrorNote, LevelList, Note, Screen } from './ui/parts.jsx'
 
@@ -20,7 +24,7 @@ export default function App() {
   const [{ store, blocked }, setState] = useState(openStore)
   // Mỗi tab tự nhớ hồ sơ đang mở, nên đổi hồ sơ ở tab khác không làm nhảy tab này.
   const [activeId, setActiveId] = useState(store.activeUserId)
-  const [view, setView] = useState('profile') // 'profile' | 'alarm' | 'test'
+  const [view, setView] = useState('profile') // 'profile' | 'alarm' | 'test' | 'trial'
   const [interrupted, setInterrupted] = useState(false)
   const [turn, setTurn] = useState(0)
   const [locked, setLocked] = useState(false)
@@ -75,7 +79,7 @@ export default function App() {
   const isRinging = alarms.ringing.length > 0
   // Chuông quan trọng hơn lần nghe thử, và hai âm chồng nhau thì kết quả thử không dùng được.
   useEffect(() => {
-    if (!isRinging || view !== 'test') return
+    if (!isRinging || !locked) return
     endTest()
     setInterrupted(true)
   }, [isRinging])
@@ -83,7 +87,7 @@ export default function App() {
   const nextAlarm = alarms.pending.find((a) => a.user.id === user?.id && a.kind === 'alarm')
   const badges = Object.fromEntries(alarms.pending.map((a) => [a.user.id, alarms.ringing.includes(a) ? 'Reo' : 'Hẹn']))
   const dial = turn
-    ? [`${turn}/${TOTAL_TURNS}`, 'Đang nghe thử']
+    ? [`${turn}/${view === 'trial' ? ROOM_TURNS : TOTAL_TURNS}`, 'Đang nghe thử']
     : nextAlarm
       ? [user.alarm.timeHHMM, `Báo thức của ${user.displayLabel}`]
       : [profile ? `Mức ${stepForGain(profile.gain)}/${MAX_STEP}` : 'Chưa đo', user ? `Hồ sơ ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
@@ -112,14 +116,14 @@ export default function App() {
       />
       <article className="flex flex-col justify-between gap-8 px-[5%] py-6 lg:px-[5vw] lg:py-[4vh]">
         {blocked && <ErrorNote>Trình duyệt đang chặn lưu. Hồ sơ sẽ mất khi đóng tab này.</ErrorNote>}
-        {user && !isRinging && view !== 'test' && <Tabs view={view} onChange={setView} />}
+        {user && !isRinging && !locked && view !== 'test' && <Tabs view={view} onChange={setView} />}
         {alarms.pending.length > 0 && !alarms.ready && !isRinging && (
           <EnableSound
             alarms={alarms}
             text={`Đang hẹn giờ cho ${[...new Set(alarms.pending.map((a) => a.user.displayLabel))].join(', ')}, nhưng tab này chưa phát được chuông. Trình duyệt cần bạn bấm một lần.`}
           />
         )}
-        {interrupted && <ErrorNote>Lần nghe thử đã bị hủy vì có chuông reo. Kết quả không được lưu.</ErrorNote>}
+        {interrupted && <ErrorNote>Lần thử đã bị hủy vì có chuông reo. Kết quả không được lưu.</ErrorNote>}
         {!isRinging && <AlarmNotices alarms={alarms} />}
         {!user ? (
           <Screen key="new" tag="Bắt đầu" title="Tạo hồ sơ nghe của bạn">
@@ -147,6 +151,17 @@ export default function App() {
             commit={commit}
             onTest={startTest}
           />
+        ) : view === 'trial' ? (
+          <RoomTrial
+            users={users}
+            activeUser={user}
+            history={store.roomTrials}
+            pending={alarms.pending}
+            onTurnChange={setTurn}
+            onLock={setLocked}
+            onSave={(trial) => commit((s) => addRoomTrial(s, trial))}
+            onRaise={(id) => commit((s) => raiseStartLevel(s, id))}
+          />
         ) : (
           <Profile key={user.id} user={user} onTest={startTest} onAlarm={() => setView('alarm')} />
         )}
@@ -160,8 +175,8 @@ export default function App() {
 
 function Tabs({ view, onChange }) {
   return (
-    <nav aria-label="Màn hình" className="flex gap-2">
-      {[['profile', 'Mức nghe'], ['alarm', 'Báo thức']].map(([id, label]) => (
+    <nav aria-label="Màn hình" className="flex flex-wrap gap-2">
+      {[['profile', 'Mức nghe'], ['alarm', 'Báo thức'], ['trial', 'Thử trong phòng']].map(([id, label]) => (
         <button
           key={id}
           type="button"
@@ -179,6 +194,7 @@ function Tabs({ view, onChange }) {
 const PROFILE_TEXT = {
   ok: 'Đây là mức nhỏ nhất bạn nghe rõ. Chuông bắt đầu từ mức này rồi to dần.',
   'at-min': 'Bạn nghe được cả mức nhỏ nhất đã thử, nên có thể còn mức nhỏ hơn. Nên giảm mức và thử lại.',
+  raised: 'Bạn đã tự tăng một mức sau khi thử trong phòng. Chuông bắt đầu từ mức này rồi to dần.',
   uneven: 'Kết quả không đều giữa các mức. Nên thử lại lúc phòng yên hơn.',
 }
 

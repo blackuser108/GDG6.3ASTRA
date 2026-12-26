@@ -2,8 +2,6 @@
 // Để null nếu chưa có hàm. Tên ở đây là tên của bộ ca, sản phẩm đặt tên khác vẫn nối được.
 // Đầu vào, kết quả trả về và ví dụ: xem README.md cùng thư mục.
 
-export const countSelfTest = null
-export const findStartLevel = null
+export { countSelfTest, findStartLevel } from '../../src/logic/levels.js'
 export const countPeersAtOrBelow = null
-export const countRoomTrial = null
-export const verifyAgainstNormal = null
+export { countRoomTrial, verifyAgainstNormal } from '../../src/logic/room-trial.js'
