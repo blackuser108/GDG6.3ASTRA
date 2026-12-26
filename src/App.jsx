@@ -7,6 +7,7 @@ import { ROOM_TURNS } from './logic/room-trial.js'
 import Sidebar, { NameForm } from './ui/Sidebar.jsx'
 import ListeningTest from './ui/ListeningTest.jsx'
 import { AlarmNotices, AlarmScreen, EnableSound, RingScreen } from './ui/Alarm.jsx'
+import Rooms, { invitesOf } from './ui/Rooms.jsx'
 import RoomTrial from './ui/RoomTrial.jsx'
 import { useAlarms } from './ui/useAlarms.js'
 import { Actions, Button, ErrorNote, LevelList, Note, Screen } from './ui/parts.jsx'
@@ -24,7 +25,7 @@ export default function App() {
   const [{ store, blocked }, setState] = useState(openStore)
   // Mỗi tab tự nhớ hồ sơ đang mở, nên đổi hồ sơ ở tab khác không làm nhảy tab này.
   const [activeId, setActiveId] = useState(store.activeUserId)
-  const [view, setView] = useState('profile') // 'profile' | 'alarm' | 'test' | 'trial'
+  const [view, setView] = useState('profile') // 'profile' | 'room' | 'alarm' | 'trial' | 'test'
   const [interrupted, setInterrupted] = useState(false)
   const [turn, setTurn] = useState(0)
   const [locked, setLocked] = useState(false)
@@ -116,7 +117,7 @@ export default function App() {
       />
       <article className="flex flex-col justify-between gap-8 px-[5%] py-6 lg:px-[5vw] lg:py-[4vh]">
         {blocked && <ErrorNote>Trình duyệt đang chặn lưu. Hồ sơ sẽ mất khi đóng tab này.</ErrorNote>}
-        {user && !isRinging && !locked && view !== 'test' && <Tabs view={view} onChange={setView} />}
+        {user && !isRinging && !locked && view !== 'test' && <Tabs view={view} onChange={setView} invites={invitesOf(store, user.id)} />}
         {alarms.pending.length > 0 && !alarms.ready && !isRinging && (
           <EnableSound
             alarms={alarms}
@@ -151,6 +152,8 @@ export default function App() {
             commit={commit}
             onTest={startTest}
           />
+        ) : view === 'room' ? (
+          <Rooms key={user.id} store={store} user={user} commit={commit} onTest={startTest} />
         ) : view === 'trial' ? (
           <RoomTrial
             users={users}
@@ -173,10 +176,10 @@ export default function App() {
   )
 }
 
-function Tabs({ view, onChange }) {
+function Tabs({ view, onChange, invites }) {
   return (
     <nav aria-label="Màn hình" className="flex flex-wrap gap-2">
-      {[['profile', 'Mức nghe'], ['alarm', 'Báo thức'], ['trial', 'Thử trong phòng']].map(([id, label]) => (
+      {[['profile', 'Mức nghe'], ['room', invites ? `Phòng · ${invites} lời mời` : 'Phòng'], ['alarm', 'Báo thức'], ['trial', 'Thử trong phòng']].map(([id, label]) => (
         <button
           key={id}
           type="button"

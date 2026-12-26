@@ -15,8 +15,8 @@ export function countPeersAtOrBelow({ userId, room, users }) {
   const peers = room.members.filter((id) => id !== userId).map((id) => users[id])
   if (!mine) return hidden('self-missing')
   if (peers.length < MIN_PEERS) return hidden('few-peers')
-  if (peers.some((u) => u?.share !== true)) return hidden('not-shared')
-  if (peers.some((u) => !u.profile)) return hidden('peer-missing')
+  if (peers.some((u) => !u?.profile)) return hidden('peer-missing')
+  if (peers.some((u) => u.share !== true)) return hidden('not-shared')
   if (peers.some((u) => !sameText(u.profile.device, mine.device))) return hidden('device')
   // Không ghi âm lượng máy thì không biết có giống nhau không, kể cả khi hai bên cùng bỏ trống.
   if (mine.systemVolume === null || peers.some((u) => u.profile.systemVolume !== mine.systemVolume)) return hidden('volume')
