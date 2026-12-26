@@ -1,0 +1,219 @@
+{
+  "schemaVersion": "3.0-profile",
+  "updatedAt": "2026-12-26T11:25:00+07:00",
+  "activeUserId": "u-p1",
+  "activeRoomId": "room-402",
+  "soundCatalog": [
+    { "id": "F800", "freqHz": 800, "label": "800 Hz", "gain": 0.15, "durationMs": 1000, "type": "sine" },
+    { "id": "F1200", "freqHz": 1200, "label": "1200 Hz", "gain": 0.15, "durationMs": 1000, "type": "sine" },
+    { "id": "F1800", "freqHz": 1800, "label": "1800 Hz", "gain": 0.15, "durationMs": 1000, "type": "sine" },
+    { "id": "F2400", "freqHz": 2400, "label": "2400 Hz", "gain": 0.15, "durationMs": 1000, "type": "sine" },
+    { "id": "NORMAL", "freqHz": 880, "label": "Chuông thường", "gain": 0.25, "durationMs": 1000, "type": "square" }
+  ],
+  "users": {
+    "u-p1": {
+      "id": "u-p1",
+      "displayLabel": "P1",
+      "demoAlias": "An",
+      "profile": {
+        "defaultToneHz": 800,
+        "volumeLevel": "25%",
+        "gain": 0.15,
+        "deviceInfo": "Laptop P1 (demo mẫu)",
+        "testedAt": "2026-12-26T11:00:00+07:00",
+        "trialsPerFreq": 5,
+        "scores": {
+          "800": 5,
+          "1200": 4,
+          "1800": 2,
+          "2400": 3
+        }
+      },
+      "alarm": {
+        "timeHHMM": "05:30",
+        "soundToneHz": 800,
+        "isFastDemo": false,
+        "triggerAtMs": null,
+        "status": "idle"
+      }
+    },
+    "u-p2": {
+      "id": "u-p2",
+      "displayLabel": "P2",
+      "demoAlias": "Bình",
+      "profile": {
+        "defaultToneHz": 1200,
+        "volumeLevel": "25%",
+        "gain": 0.15,
+        "deviceInfo": "Điện thoại P2 (demo mẫu)",
+        "testedAt": "2026-12-26T11:02:00+07:00",
+        "trialsPerFreq": 5,
+        "scores": {
+          "800": 3,
+          "1200": 5,
+          "1800": 4,
+          "2400": 2
+        }
+      },
+      "alarm": {
+        "timeHHMM": "06:45",
+        "soundToneHz": 1200,
+        "isFastDemo": false,
+        "triggerAtMs": null,
+        "status": "idle"
+      }
+    },
+    "u-p3": {
+      "id": "u-p3",
+      "displayLabel": "P3",
+      "demoAlias": "Chi",
+      "profile": {
+        "defaultToneHz": 1800,
+        "volumeLevel": "25%",
+        "gain": 0.15,
+        "deviceInfo": "Điện thoại P3 (demo mẫu)",
+        "testedAt": "2026-12-26T11:04:00+07:00",
+        "trialsPerFreq": 5,
+        "scores": {
+          "800": 2,
+          "1200": 3,
+          "1800": 5,
+          "2400": 4
+        }
+      },
+      "alarm": {
+        "timeHHMM": "07:00",
+        "soundToneHz": 1800,
+        "isFastDemo": false,
+        "triggerAtMs": null,
+        "status": "idle"
+      }
+    },
+    "u-p4": {
+      "id": "u-p4",
+      "displayLabel": "P4",
+      "demoAlias": "Dũng",
+      "profile": {
+        "defaultToneHz": 2400,
+        "volumeLevel": "25%",
+        "gain": 0.15,
+        "deviceInfo": "Điện thoại P4 (demo mẫu)",
+        "testedAt": "2026-12-26T11:06:00+07:00",
+        "trialsPerFreq": 5,
+        "scores": {
+          "800": 4,
+          "1200": 2,
+          "1800": 3,
+          "2400": 5
+        }
+      },
+      "alarm": {
+        "timeHHMM": "08:15",
+        "soundToneHz": 2400,
+        "isFastDemo": false,
+        "triggerAtMs": null,
+        "status": "idle"
+      }
+    }
+  },
+  "rooms": {
+    "room-402": {
+      "id": "room-402",
+      "name": "Phòng 402",
+      "ownerId": "u-p1",
+      "createdAt": "2026-12-26T11:08:00+07:00",
+      "memberships": {
+        "u-p1": { "userId": "u-p1", "status": "joined", "updatedAt": "2026-12-26T11:08:00+07:00" },
+        "u-p2": { "userId": "u-p2", "status": "joined", "updatedAt": "2026-12-26T11:08:15+07:00" },
+        "u-p3": { "userId": "u-p3", "status": "joined", "updatedAt": "2026-12-26T11:08:25+07:00" },
+        "u-p4": { "userId": "u-p4", "status": "joined", "updatedAt": "2026-12-26T11:08:35+07:00" }
+      }
+    }
+  },
+  "calibrationSessions": [
+    {
+      "id": "cal-u-p1-001",
+      "userId": "u-p1",
+      "mode": "self_test",
+      "status": "completed",
+      "stoppedEarly": false,
+      "volumeLevel": "25%",
+      "deviceInfo": "Laptop P1 (demo mẫu)",
+      "createdAt": "2026-12-26T11:00:00+07:00",
+      "trials": [
+        { "turn": 1, "freqHz": 1800 },
+        { "turn": 2, "freqHz": 800 },
+        { "turn": 3, "freqHz": 1200 },
+        { "turn": 4, "freqHz": 2400 },
+        { "turn": 5, "freqHz": 800 },
+        { "turn": 6, "freqHz": 1800 },
+        { "turn": 7, "freqHz": 1200 },
+        { "turn": 8, "freqHz": 2400 },
+        { "turn": 9, "freqHz": 800 },
+        { "turn": 10, "freqHz": 1200 },
+        { "turn": 11, "freqHz": 1800 },
+        { "turn": 12, "freqHz": 800 },
+        { "turn": 13, "freqHz": 2400 },
+        { "turn": 14, "freqHz": 1200 },
+        { "turn": 15, "freqHz": 1800 },
+        { "turn": 16, "freqHz": 2400 },
+        { "turn": 17, "freqHz": 800 },
+        { "turn": 18, "freqHz": 1200 },
+        { "turn": 19, "freqHz": 2400 },
+        { "turn": 20, "freqHz": 1800 }
+      ],
+      "heardTurns": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17],
+      "counts": {
+        "800": 5,
+        "1200": 4,
+        "1800": 2,
+        "2400": 3
+      }
+    }
+  ],
+  "roomTrials": [
+    {
+      "id": "rt-402-001",
+      "roomId": "room-402",
+      "ownerId": "u-p1",
+      "toneHz": 800,
+      "volumeLevel": "25%",
+      "status": "completed",
+      "startedAt": "2026-12-26T11:12:00+07:00",
+      "replies": {
+        "u-p2": true,
+        "u-p3": false,
+        "u-p4": true
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "roomId": "room-402",
+      "userId": "u-p1",
+      "comparedPeerIds": ["u-p2", "u-p3", "u-p4"],
+      "missingProfilePeerIds": [],
+      "recommendedToneHz": 800,
+      "ownerScore": 5,
+      "peerTotalScore": 9,
+      "peerMaxTotal": 15,
+      "fallbackToNormal": false,
+      "tieBreakStep": null,
+      "reason": "Trong các mẫu P1 nghe ≥ 4/5 (800 Hz và 1200 Hz), 800 Hz có tổng lượt nghe của 3 bạn thấp hơn (9/15 so với 10/15). Gợi ý tham khảo, đo khi đang thức.",
+      "computedAt": "2026-12-26T11:10:00+07:00"
+    }
+  ],
+  "alarmLogs": [
+    {
+      "id": "log-001",
+      "userId": "u-p1",
+      "roomId": "room-402",
+      "toneHz": 800,
+      "scheduledTime": "05:30",
+      "isFastDemo": false,
+      "rangAt": "2026-12-26T11:15:00+07:00",
+      "stoppedAt": "2026-12-26T11:15:04+07:00",
+      "status": "heard"
+    }
+  ]
+}
