@@ -14,3 +14,11 @@
 Cả 5 bộ trong [demos/tests](../demos/tests) đã qua. Node kiểm tra 1.296 tổ hợp điểm. Chrome kiểm tra hồ sơ, phòng, báo thức và hủy lịch giữa hai tab. Các ca âm thanh chạy tắt tiếng. Chưa xác minh loa thật hoặc đồng bộ nhiều máy. Tài khoản và lưu trữ trong HTML chỉ phục vụ demo.
 
 Khi tích hợp, đối chiếu [schema T-003](../docs/T-003-data-schema.md) và [phiên mẫu](../docs/sample-session.json). Demo lưu điểm bằng mảng theo thứ tự 800, 1200, 1800, 2400 Hz. T-003 dùng khóa tần số. Cần chuyển đổi rõ ràng và kiểm tra hai chiều trước khi dùng chung dữ liệu.
+
+## Trạng thái triển khai và bàn giao (26/12/2026)
+
+- **Bản hợp nhất trên `main`:** đã gộp đủ Frontend (`feat/sona-ui`), Backend (`feat/sona-api`), QA độc lập (`feat/sona-evidence`) và adapter triển khai Vercel (`api/index.mjs`, `vercel.json`).
+- **Live production (Vercel):** https://sona-v3-liard.vercel.app (dùng chung `sona/` + `sona/domain.mjs`, lưu trạng thái trên Private Vercel Blob; demo HTML tĩnh dự phòng mở tại `/demos/sona-profile.html`).
+- **Chạy cục bộ:** `node sona/server.mjs` tại `http://127.0.0.1:4317` (Node.js 24, `node:sqlite`, không cần cài gói ngoài).
+- **Kiểm thử đã qua:** `28/28` unit/contract/adapter tests (`node --test`), `8/8` Playwright E2E (`sona/tests/e2e.cjs`, `0` lỗi console/page), `5/5` regression bản demo cũ, và kiểm chứng 4 tài khoản trên production Vercel.
+- **Lịch sử checkpoint sạch cho team:** xem thư mục [sessions](sessions/).
