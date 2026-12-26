@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="Số liệu khảo sát lớp IT1 về báo thức khi ở ghép">
+  <defs>
+    <style>
+      .bg { fill: #F6F8FF; }
+      .card { fill: #FFFFFF; stroke: #D5E0F2; stroke-width: 1.5; }
+      .kpi-hi { fill: #13224A; }
+      .kpi-mid { fill: #1D4ED8; }
+      .kpi-lime { fill: #ECFCCB; stroke: #84CC16; stroke-width: 1.5; }
+      .t-h1 { font: 800 20px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .t-sub { font: 500 12.5px 'Segoe UI', Arial, sans-serif; fill: #52648A; }
+      .t-sec { font: 700 13.5px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .t-kpi-n { font: 800 30px 'Segoe UI', Arial, sans-serif; fill: #FFFFFF; }
+      .t-kpi-nd { font: 800 30px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .t-kpi-l { font: 600 12px 'Segoe UI', Arial, sans-serif; fill: #DBEAFE; }
+      .t-kpi-ld { font: 600 12px 'Segoe UI', Arial, sans-serif; fill: #365314; }
+      .t-lbl { font: 600 12.5px 'Segoe UI', Arial, sans-serif; fill: #1E293B; }
+      .t-val { font: 700 12px 'Consolas', monospace; fill: #13224A; }
+      .t-foot { font: 500 11px 'Segoe UI', Arial, sans-serif; fill: #64748B; }
+      .track { fill: #EEF2FA; }
+      .bar-main { fill: #1D4ED8; }
+      .bar-focal { fill: #65A30D; }
+      .bar-soft { fill: #60A5FA; }
+      .bar-muted { fill: #94A3B8; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="560" rx="14" class="bg"/>
+  <rect x="1" y="1" width="1118" height="558" rx="14" fill="none" stroke="#CBD8EE" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="40" class="t-h1">KHẢO SÁT THỰC TẾ: BÁO THỨC KHI Ở GHÉP (LỚP IT1 · 26/12/2026)</text>
+  <text x="32" y="61" class="t-sub">Tổng 37 phản hồi ẩn danh → 28 sinh viên đang ở KTX / trọ chung phòng (mẫu chính) · 9 không ở ghép (loại khỏi các câu sau)</text>
+
+  <!-- 3 KPI Cards -->
+  <rect x="32" y="80" width="336" height="92" rx="10" class="kpi-hi"/>
+  <text x="52" y="122" class="t-kpi-n">22 / 28 <tspan font-size="18" fill="#BEF264">(79%)</tspan></text>
+  <text x="52" y="148" class="t-kpi-l">Bị chuông người khác đánh thức ≥ 1 lần / 7 ngày</text>
+
+  <rect x="392" y="80" width="336" height="92" rx="10" class="kpi-mid"/>
+  <text x="412" y="122" class="t-kpi-n">19 / 28 <tspan font-size="18" fill="#BEF264">(68%)</tspan></text>
+  <text x="412" y="148" class="t-kpi-l">Từng vặn nhỏ hoặc tắt chuông vì sợ phiền bạn</text>
+
+  <rect x="752" y="80" width="336" height="92" rx="10" class="kpi-lime"/>
+  <text x="772" y="122" class="t-kpi-nd">17 / 28 <tspan font-size="18" fill="#4D7C0F">(61%)</tspan></text>
+  <text x="772" y="148" class="t-kpi-ld">Đang xoay xở bằng đặt nhiều chuông liên tiếp</text>
+
+  <!-- Left Panel: Q2 Frequency -->
+  <rect x="32" y="192" width="490" height="312" rx="10" class="card"/>
+  <text x="52" y="222" class="t-sec">Câu 2 · Bị chuông người khác đánh thức trong 7 ngày qua</text>
+  <text x="52" y="240" class="t-foot">Tính trên n = 28 người ở ghép · Tổng ≥ 1 lần = 22/28 (79%)</text>
+
+  <!-- Q2 Bars (max width 250 = 100%) -->
+  <text x="52" y="280" class="t-lbl">0 lần</text>
+  <rect x="155" y="264" width="260" height="24" rx="5" class="track"/>
+  <rect x="155" y="264" width="55" height="24" rx="5" class="bar-muted"/>
+  <text x="425" y="281" class="t-val">6/28 (21%)</text>
+
+  <text x="52" y="324" class="t-lbl">1–2 lần</text>
+  <rect x="155" y="308" width="260" height="24" rx="5" class="track"/>
+  <rect x="155" y="308" width="94" height="24" rx="5" class="bar-soft"/>
+  <text x="425" y="325" class="t-val">10/28 (36%)</text>
+
+  <text x="52" y="368" class="t-lbl">3–5 lần</text>
+  <rect x="155" y="352" width="260" height="24" rx="5" class="track"/>
+  <rect x="155" y="352" width="75" height="24" rx="5" class="bar-main"/>
+  <text x="425" y="369" class="t-val">8/28 (29%)</text>
+
+  <text x="52" y="412" class="t-lbl">Trên 5 lần</text>
+  <rect x="155" y="396" width="260" height="24" rx="5" class="track"/>
+  <rect x="155" y="396" width="36" height="24" rx="5" class="bar-focal"/>
+  <text x="425" y="413" class="t-val">4/28 (14%)</text>
+
+  <line x1="52" y1="438" x2="500" y2="438" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="52" y="463" class="t-lbl" fill="#13224A">Từ 1 lần trở lên</text>
+  <rect x="155" y="447" width="260" height="24" rx="5" class="track"/>
+  <rect x="155" y="447" width="205" height="24" rx="5" fill="#13224A"/>
+  <text x="425" y="464" class="t-val">22/28 (79%)</text>
+
+  <!-- Right Panel: Q4 Coping Strategies -->
+  <rect x="542" y="192" width="546" height="312" rx="10" class="card"/>
+  <text x="562" y="222" class="t-sec">Câu 4 · Cách xoay xở hiện nay (chọn nhiều phương án)</text>
+  <text x="562" y="240" class="t-foot">Tổng tỷ lệ > 100% do mỗi sinh viên có thể chọn nhiều cách · n = 28</text>
+
+  <text x="562" y="274" class="t-lbl">Đặt nhiều chuông liên tiếp</text>
+  <rect x="758" y="259" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="259" width="137" height="20" rx="4" class="bar-focal"/>
+  <text x="992" y="274" class="t-val">17/28 (61%)</text>
+
+  <text x="562" y="308" class="t-lbl">Để máy sát người</text>
+  <rect x="758" y="293" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="293" width="97" height="20" rx="4" class="bar-main"/>
+  <text x="992" y="308" class="t-val">12/28 (43%)</text>
+
+  <text x="562" y="342" class="t-lbl">Đồng hồ / điện thoại rung</text>
+  <rect x="758" y="327" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="327" width="65" height="20" rx="4" class="bar-soft"/>
+  <text x="992" y="342" class="t-val">8/28 (29%)</text>
+
+  <text x="562" y="376" class="t-lbl">Đeo nút bịt tai / tai nghe</text>
+  <rect x="758" y="361" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="361" width="56" height="20" rx="4" class="bar-soft"/>
+  <text x="992" y="376" class="t-val">7/28 (25%)</text>
+
+  <text x="562" y="410" class="t-lbl">Không làm gì</text>
+  <rect x="758" y="395" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="395" width="41" height="20" rx="4" class="bar-muted"/>
+  <text x="992" y="410" class="t-val">5/28 (18%)</text>
+
+  <text x="562" y="444" class="t-lbl">Hỏi giờ dậy của nhau</text>
+  <rect x="758" y="429" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="429" width="32" height="20" rx="4" class="bar-muted"/>
+  <text x="992" y="444" class="t-val">4/28 (14%)</text>
+
+  <text x="562" y="478" class="t-lbl">Khác</text>
+  <rect x="758" y="463" width="225" height="20" rx="4" class="track"/>
+  <rect x="758" y="463" width="9" height="20" rx="4" class="bar-muted"/>
+  <text x="992" y="478" class="t-val">1/28 (4%)</text>
+
+  <!-- Honest Limitation Footer -->
+  <text x="32" y="534" class="t-foot">Giới hạn: Khảo sát 1 lớp (IT1, 26/12/2026), không đại diện cho SV nói chung · Tự nhớ 7 ngày qua · Đo đối chứng Before/After 5+5 trên loa vật lý: CHƯA ĐO.</text>
+</svg>

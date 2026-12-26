@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-label="Kiến trúc 3 tầng và máy trạng thái báo thức Sona V3">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8"/>
+    </marker>
+    <style>
+      .bg { fill: #F6F8FF; }
+      .zone { fill: #FFFFFF; stroke: #CBD8EE; stroke-width: 1.5; }
+      .node { fill: #F8FAFF; stroke: #1D4ED8; stroke-width: 1.5; }
+      .node-core { fill: #13224A; stroke: #13224A; stroke-width: 2; }
+      .node-lime { fill: #ECFCCB; stroke: #65A30D; stroke-width: 1.8; }
+      .node-soft { fill: #F8FAFC; stroke: #94A3B8; stroke-width: 1.4; }
+      .h1 { font: 800 19.5px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .sub { font: 500 12.5px 'Segoe UI', Arial, sans-serif; fill: #52648A; }
+      .zh { font: 800 11.5px 'Segoe UI', Arial, sans-serif; fill: #1D4ED8; letter-spacing: 0.6px; }
+      .nt { font: 700 13.5px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .nt-w { font: 700 13.5px 'Segoe UI', Arial, sans-serif; fill: #FFFFFF; }
+      .nb { font: 500 11.5px 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .nb-w { font: 500 11.5px 'Segoe UI', Arial, sans-serif; fill: #DBEAFE; }
+      .code { font: 700 11px 'Consolas', monospace; fill: #1D4ED8; }
+      .edge-lbl { font: 700 11px 'Segoe UI', Arial, sans-serif; fill: #1D4ED8; }
+      .st { font: 700 11.5px 'Segoe UI', Arial, sans-serif; fill: #13224A; }
+      .st-sub { font: 500 10.5px 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="620" rx="14" class="bg"/>
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="none" stroke="#CBD8EE" stroke-width="1.5"/>
+
+  <text x="32" y="38" class="h1">KIẾN TRÚC HỆ THỐNG SONA V3 · MỘT LÕI XÁC ĐỊNH, LƯU TRỮ KÉP</text>
+  <text x="32" y="58" class="sub">0 LLM trong runtime báo thức · 0 thu âm microphone · 5 security headers (CSP default-src 'self', Permissions-Policy: microphone=())</text>
+
+  <!-- Tier 1: Client -->
+  <rect x="32" y="76" width="1056" height="122" rx="10" class="zone"/>
+  <text x="48" y="98" class="zh">TẦNG 1 · TRÌNH DUYỆT SPA CHUẨN FIGMA (sona/index.html · style.css · app.js · intro.js)</text>
+
+  <rect x="48" y="110" width="320" height="74" rx="8" class="node"/>
+  <text x="64" y="132" class="nt">Giao Diện Figma &amp; Motion Intro</text>
+  <text x="64" y="151" class="nb">Logo Sona SVG, 16 font .woff2 nội bộ, intro.js</text>
+  <text x="64" y="168" class="nb">Desktop 1366×768 &amp; Mobile 390×844 · WCAG 2.2</text>
+
+  <rect x="398" y="110" width="324" height="74" rx="8" class="node-lime"/>
+  <text x="414" y="132" class="nt">Web Audio API (Đo Mù 22 Lượt · 4 Mức)</text>
+  <text x="414" y="151" class="nb">800 / 1200 / 1800 / 2400 Hz × 5 + 2 im lặng + nút phát lại</text>
+  <text x="414" y="168" class="nb">Chấm mức nghe 0–3 · gain = 0.025 · Reload tắt âm</text>
+
+  <rect x="752" y="110" width="320" height="74" rx="8" class="node"/>
+  <text x="768" y="132" class="nt">Đồng Bộ Đa Tab &amp; An Toàn Phiên</text>
+  <text x="768" y="151" class="nb">BroadcastChannel + Web Locks chống reo trùng</text>
+  <text x="768" y="168" class="nb">Thử loa 0,5s bắt buộc · Hủy đa tab · Tự dừng 60s</text>
+
+  <!-- Arrow Tier 1 -> Tier 2 -->
+  <line x1="560" y1="198" x2="560" y2="232" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="280" y="203" width="560" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="560" y="218" text-anchor="middle" class="edge-lbl">POST /api (JSON &lt; 16 KB · 24 ops) · Cookie HttpOnly; SameSite=Strict (+Secure) · Host/Origin Guard</text>
+
+  <!-- Tier 2: Core Domain -->
+  <rect x="32" y="236" width="1056" height="114" rx="10" class="zone"/>
+  <text x="48" y="258" class="zh">TẦNG 2 · LÕI NGHIỆP VỤ THUẦN JAVASCRIPT (sona/domain.mjs) &amp; HARDENING BẢO MẬT</text>
+
+  <rect x="48" y="270" width="320" height="66" rx="8" class="node"/>
+  <text x="64" y="292" class="nt">Xác Thực &amp; Chống Lạm Dụng</text>
+  <text x="64" y="311" class="nb">scrypt (N=32768, hàng đợi 4/16) · Rate limit 429</text>
+  <text x="64" y="326" class="nb">Ẩn coverage &lt;3 bạn · Ẩn trial.hz · Null-proto map</text>
+
+  <rect x="398" y="270" width="324" height="66" rx="8" class="node-core"/>
+  <text x="414" y="292" class="nt-w">recommendRoom() · Ngưỡng ≥ 3 Bạn</text>
+  <text x="414" y="311" class="nb-w">Cực tiểu tổng mức nghe 4 bậc (hoặc điểm nhị phân)</text>
+  <text x="414" y="326" class="nb-w">Chỉ trả { status, Hz } · 0 lộ điểm · Kiểm rev (409)</text>
+
+  <rect x="752" y="270" width="320" height="66" rx="8" class="node"/>
+  <text x="768" y="292" class="nt">profileLoudness() &amp; phase()</text>
+  <text x="768" y="311" class="nb">Chặn đoán bừa 2/2 im lặng (400) · Chặn đo khi reo</text>
+  <text x="768" y="326" class="nb">Hỗ trợ meta (speaker, systemVolume) · Reset share</text>
+
+  <!-- Arrows Tier 2 -> Tier 3 -->
+  <line x1="208" y1="350" x2="208" y2="380" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="560" y1="350" x2="560" y2="380" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="912" y1="350" x2="912" y2="380" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+
+  <!-- Tier 3: 3 Storage / Deployment Modes -->
+  <rect x="32" y="384" width="340" height="90" rx="10" class="zone"/>
+  <text x="48" y="407" class="nt">1. Node 24 Cục Bộ (sona/server.mjs)</text>
+  <text x="48" y="427" class="nb">0 thư viện ngoài · node:http + node:sqlite WAL</text>
+  <text x="48" y="445" class="nb">Giao dịch BEGIN IMMEDIATE · 127.0.0.1:4317</text>
+  <text x="48" y="463" class="code">3 bảng: auth · session · data (sona.sqlite)</text>
+
+  <rect x="390" y="384" width="340" height="90" rx="10" class="zone" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="406" y="407" class="nt">2. Vercel Cloud Live (api/index.mjs)</text>
+  <text x="406" y="427" class="nb">Serverless Node 24 (sin1) · Private Vercel Blob</text>
+  <text x="406" y="445" class="nb">CAS ifMatch (retry + backoff) · public/ tách biệt</text>
+  <text x="406" y="463" class="code">https://sona-v3-liard.vercel.app (READY)</text>
+
+  <rect x="748" y="384" width="340" height="90" rx="10" class="node-soft"/>
+  <text x="764" y="407" class="nt">3. Demo Tĩnh [ARCHIVED] (demos/)</text>
+  <text x="764" y="427" class="nb">ZIP V1 / V2 / V3 tải về mở Chrome cục bộ</text>
+  <text x="764" y="445" class="nb">Chặn trên Vercel live · 4 tài khoản localStorage</text>
+  <text x="764" y="463" class="code">Sona-Designer-V3.zip · 5/5 regression PASS</text>
+
+  <!-- Bottom Strip: 8-Phase Alarm FSM -->
+  <rect x="32" y="492" width="1056" height="106" rx="10" fill="#FFFFFF" stroke="#13224A" stroke-width="1.6"/>
+  <text x="48" y="514" class="zh">MÁY TRẠNG THÁI BÁO THỨC XÁC ĐỊNH — phase(alarm, now) · MỌI NHÁNH KẾT THÚC ĐỀU LƯU endedAt</text>
+
+  <rect x="48" y="528" width="110" height="54" rx="7" fill="#F1F5F9" stroke="#64748B"/>
+  <text x="103" y="551" text-anchor="middle" class="st">IDLE</text>
+  <text x="103" y="569" text-anchor="middle" class="st-sub">Chưa đặt hẹn</text>
+
+  <line x1="158" y1="555" x2="188" y2="555" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="192" y="528" width="122" height="54" rx="7" fill="#EFF6FF" stroke="#1D4ED8"/>
+  <text x="253" y="551" text-anchor="middle" class="st">ARMED</text>
+  <text x="253" y="569" text-anchor="middle" class="st-sub">now &lt; due</text>
+
+  <line x1="314" y1="555" x2="344" y2="555" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="348" y="528" width="124" height="54" rx="7" fill="#DBEAFE" stroke="#1D4ED8"/>
+  <text x="410" y="551" text-anchor="middle" class="st">DUE</text>
+  <text x="410" y="569" text-anchor="middle" class="st-sub">due .. +15s</text>
+
+  <line x1="472" y1="555" x2="502" y2="555" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="506" y="528" width="132" height="54" rx="7" class="node-core"/>
+  <text x="572" y="551" text-anchor="middle" class="nt-w" font-size="12">RINGING</text>
+  <text x="572" y="569" text-anchor="middle" class="nb-w" font-size="10.5">Phát ≤ 60 giây</text>
+
+  <line x1="638" y1="555" x2="668" y2="555" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="672" y="526" width="76" height="58" rx="6" class="node-lime"/>
+  <text x="710" y="549" text-anchor="middle" class="st">ACK</text>
+  <text x="710" y="567" text-anchor="middle" class="st-sub">Đã nghe</text>
+
+  <rect x="754" y="526" width="84" height="58" rx="6" fill="#F1F5F9" stroke="#64748B"/>
+  <text x="796" y="549" text-anchor="middle" class="st">CANCEL</text>
+  <text x="796" y="567" text-anchor="middle" class="st-sub">Hủy đa tab</text>
+
+  <rect x="844" y="526" width="76" height="58" rx="6" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="882" y="549" text-anchor="middle" class="st" fill="#991B1B">BLOCKED</text>
+  <text x="882" y="567" text-anchor="middle" class="st-sub">Loa chặn</text>
+
+  <rect x="926" y="526" width="70" height="58" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="961" y="549" text-anchor="middle" class="st" fill="#92400E">MISSED</text>
+  <text x="961" y="567" text-anchor="middle" class="st-sub">+15s trễ</text>
+
+  <rect x="1002" y="526" width="74" height="58" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="1039" y="549" text-anchor="middle" class="st" fill="#92400E">NO-ANS</text>
+  <text x="1039" y="567" text-anchor="middle" class="st-sub">+60s tắt</text>
+</svg>
