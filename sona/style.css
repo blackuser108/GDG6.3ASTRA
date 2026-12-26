@@ -1,0 +1,208 @@
+:root {
+  color-scheme: light;
+  --paper: #f9f8f3;
+  --ink: #123c39;
+  --muted: #506664;
+  --line: #d8e1da;
+  --teal: #08675e;
+  --mint: #e3f2eb;
+  --orange: #fb813d;
+  --danger: #a23124;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, form { margin: 0 }
+[hidden], .symbols, #notice:empty { display: none !important }
+button, input, select { color: inherit; font: inherit; min-width: 0; max-width: 100% }
+button, input:not([type=checkbox],[type=radio]), select {
+  border: 1px solid #889f98;
+  border-radius: 12px;
+  padding: 10px 15px;
+  min-height: 46px;
+  background: #fff;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.35;
+  transition: background-color .15s, border-color .15s;
+}
+button:hover:not(:disabled) { background-color: var(--mint); border-color: var(--teal) }
+button:disabled { opacity: .54; cursor: not-allowed }
+button.primary { color: white; background: var(--teal); border-color: var(--teal) }
+button.primary:hover:not(:disabled) { background: #044b45 }
+button.ghost { border-color: transparent; background: transparent; color: var(--teal) }
+button.ghost:hover:not(:disabled) { border-color: transparent }
+button.danger { background: #fff5ee; color: var(--danger); border-color: #c9776f }
+button.danger:hover:not(:disabled) { background: #ffe5dd; border-color: var(--danger) }
+:focus-visible { outline: 3px solid #174aaa; outline-offset: 3px }
+input:focus, select:focus { border-color: var(--teal) }
+input[type=checkbox], input[type=radio] { accent-color: var(--teal); width: 20px; height: 20px; margin: 0 7px 0 0; vertical-align: middle }
+label { display: block; font-weight: 600 }
+label:has(input[type=checkbox],input[type=radio]) { padding-block: 10px; cursor: pointer }
+label > :is(input:not([type=checkbox],[type=radio]),select) { display: block; width: 100%; margin-top: 6px; font-weight: 400 }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; letter-spacing: -.035em; font-weight: 650 }
+h1 { font-size: clamp(2rem,3.2vw,2.85rem) }
+h2 { font-size: 1.4rem }
+h3 { font-size: 1.1rem }
+small, .hint { font-size: .89rem }
+.hint, small, .muted { color: var(--muted) }
+.eyebrow { font-size: .765rem; text-transform: uppercase; font-weight: 700; letter-spacing: .13em; color: var(--teal) }
+.eyebrow::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; background: var(--orange); border-radius: 50%; vertical-align: 1px }
+.badge, .pill { background: var(--mint); color: var(--teal); padding: 5px 12px; border-radius: 24px; font-size: .875rem; font-weight: 650; width: fit-content; max-width: 100% }
+.stack { display: flex; flex-direction: column; gap: 16px }
+.row, .member, .spread, .between, .dialog-head { display: flex; gap: 12px; flex-wrap: wrap; align-items: center }
+.between, .spread, .member, .dialog-head { justify-content: space-between }
+.center { text-align: center; justify-content: center }
+.wide { width: 100% }
+.row > *, .member > *, .between > * { min-width: 0 }
+.row > input:not([type=checkbox],[type=radio]), .row > select { flex: 1 1 140px }
+
+/* Auth */
+#app { min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: anywhere }
+#auth { flex: 1; display: grid; grid-template-columns: 50% 1fr; padding: 20px; min-height: 100dvh }
+.cover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 28px;
+  background: #bbd5ce;
+  padding: clamp(28px,3.5vw,62px);
+  display: flex;
+  flex-direction: column;
+  min-height: 610px;
+}
+.landscape { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100% }
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 58% 0 0;
+  background: linear-gradient(transparent, #092f30eb 78%);
+  z-index: -1;
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.9rem; letter-spacing: -.065em; font-weight: 700; line-height: 1.25 }
+.brand svg { width: 40px; height: 40px }
+.tagline { margin-top: clamp(30px,6vh,80px); font: 500 clamp(2.5rem,min(4.5vw,7vh),5.6rem)/1.13 Georgia,"Times New Roman",serif; letter-spacing: -.05em }
+.tagline em { font-weight: inherit }
+.cover-note { color: #fffaf0; margin-top: auto; font-size: clamp(1rem,1.35vw,1.3rem); font-weight: 500; line-height: 1.45; letter-spacing: -.01em }
+.auth-side { display: grid; place-items: center; padding: 36px clamp(32px,6vw,120px) }
+#authForm { width: min(100%,396px); gap: 0 }
+#authTitle { margin: 12px 0 14px; font-size: clamp(2.2rem,3.65vw,3.5rem); letter-spacing: -.05em }
+#authForm label { margin: 22px 0 8px }
+#authForm input { width: 100%; min-height: 52px; border-radius: 12px }
+#authForm small { margin-top: 5px }
+.password-field { position: relative }
+#password { padding-right: 54px }
+#passwordToggle { position: absolute; top: 3px; right: 4px; width: 46px; padding: 0; color: var(--muted) }
+#passwordToggle[aria-pressed=false] .slash { display: none }
+#authSubmit { margin-top: 28px; min-height: 54px; font-size: 1.05rem }
+#authToggle { margin-top: 10px; font-size: .96rem }
+#authToggle:hover { text-decoration: underline }
+
+/* Navigation and page layout */
+#header, #footer, #view { width: min(1120px,100% - 64px); margin-inline: auto }
+#header, #footer, #nav, #account { display: flex; align-items: center }
+#header, #footer { justify-content: space-between; gap: 16px }
+#header { min-height: 64px; border-bottom: 1px solid var(--line) }
+#header .brand { color: var(--ink); padding: 0; font-size: 1.65rem; background: transparent }
+#header .brand svg { width: 34px; height: 34px; color: var(--teal) }
+#nav, #account { gap: 6px }
+#nav button, #account button, #footer button { padding: 9px 12px; border: 0; background: transparent; font-size: .94rem; color: var(--muted) }
+#nav button[aria-current=page], #account button:last-child, #nav button:hover, #account button:hover, #footer button:hover {
+  color: var(--teal);
+  background-color: var(--mint);
+}
+#nav button[aria-current=page] { box-shadow: inset 0 -3px var(--teal) }
+#account button:last-child { max-width: 17ch; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#view { flex: 1; padding-block: clamp(28px,5vw,60px); min-width: 0 }
+#view:focus { outline: none }
+.page-head { margin-bottom: 28px }
+.page-head .eyebrow { margin-bottom: 8px }
+.page-head p:not(.eyebrow) { margin-top: 8px }
+.grid { display: grid; grid-template-columns: minmax(0,7fr) minmax(0,5fr); gap: 24px; align-items: start }
+.panel, .card, .focus-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: clamp(22px,2.35vw,34px);
+  box-shadow: 0 4px 20px #174f4406;
+}
+.panel:not(.stack,.row,.between,.spread,.grid) > * + *, .card:not(.stack) > * + * { margin-top: 16px }
+.hero { background: linear-gradient(120deg,#e1f0e8,#fff2dc); border-color: transparent }
+#footer { padding: 13px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; flex-wrap: wrap }
+#footer button { font-size: inherit }
+body:is([data-page=measure],[data-page=ringing]) :is(#footer,#nav) { display: none }
+
+/* Alarm, profile and room */
+input.time, .time, .big-number { color: var(--ink); font-size: clamp(2.65rem,5vw,3.5rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.055em; line-height: 1.25 }
+input.time:not([type=checkbox],[type=radio]) { width: 100%; padding: 8px 14px; background: var(--paper); border-color: var(--line) }
+.focus-card { max-width: 700px; margin-inline: auto; text-align: center; padding-block: clamp(28px,6vh,64px) }
+.focus-card .big-number { font-size: clamp(3rem,8vw,5.5rem); margin: 14px auto; color: var(--teal) }
+.focus-card button.primary { min-height: 56px; font-size: 1.1rem }
+.focus-card .row:not(.between,.spread) { justify-content: center }
+.focus-card > * + * { margin-top: 14px }
+.score { display: grid; grid-template-columns: 5.2em minmax(0,1fr) auto; align-items: center; gap: 14px }
+progress { width: 100%; min-width: 0; height: 10px; overflow: hidden; border: 0; border-radius: 12px; accent-color: var(--teal); background: var(--mint) }
+progress::-webkit-progress-bar { background: var(--mint) }
+progress::-webkit-progress-value { background: var(--teal); border-radius: 12px }
+.member { padding-block: 12px; border-bottom: 1px solid var(--line) }
+.member:last-child { border: none }
+.room-link { width: 100%; justify-content: space-between; text-align: left }
+.room-link[aria-current=true] { background: var(--mint); border-color: var(--teal) }
+#dialog { width: min(460px,100% - 32px); max-height: 86dvh; padding: 26px; border: 0; border-radius: 20px; color: var(--ink); overflow-wrap: anywhere }
+#dialog::backdrop { background: #08282788 }
+.dialog-head { margin-bottom: 14px; flex-wrap: nowrap }
+#notice { position: fixed; z-index: 10; inset: 12px auto auto 50%; transform: translateX(-50%); width: max-content; max-width: min(560px,100% - 24px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: white; box-shadow: 0 4px 16px #123c3922 }
+#notice[data-type=error] { background: var(--danger) }
+#notice { pointer-events: none }
+
+@media (min-aspect-ratio: 17/10) and (min-width: 768px) {
+  .landscape { height: 112% }
+  .tagline { margin-top: 28px }
+}
+@media (max-width: 900px) {
+  #header, #footer, #view { width: calc(100% - 32px) }
+  #header, #nav, #account { gap: 4px }
+  #nav button, #account button { padding-inline: 8px }
+  .auth-side { padding-inline: 24px }
+  .grid { gap: 14px }
+}
+@media (max-width: 767px) {
+  #auth { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; padding: 12px }
+  .cover { min-height: 0; height: clamp(170px,24vh,235px); padding: 18px; border-radius: 18px }
+  .cover .brand { font-size: 1.45rem; gap: 7px }
+  .cover .brand svg { width: 30px; height: 30px }
+  .landscape { width: 100%; height: auto; top: 50%; transform: translateY(-51%) }
+  .cover::after { display: none }
+  .cover-note, .tagline { display: none }
+  .auth-side { padding: 28px 12px }
+  #authTitle { font-size: 2rem; margin: 8px 0 0 }
+  #authForm label { margin-top: 16px }
+  #authSubmit { margin-top: 20px }
+  #header .brand { font-size: 1.35rem; gap: 6px }
+  #header .brand svg { width: 30px; height: 30px }
+  #account button { font-size: .85rem; padding: 6px }
+  #account button:last-child { max-width: 11ch }
+  #nav { position: fixed; z-index: 4; bottom: 0; inset-inline: 0; background: var(--paper); border-top: 1px solid var(--line); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)) }
+  #nav button { flex: 1; padding: 8px 2px; font-size: .88rem }
+  #view { padding-block: 22px }
+  .page-head { margin-bottom: 18px }
+  .grid { grid-template-columns: minmax(0,1fr) }
+  .panel, .card, .focus-card { padding: 18px; border-radius: 18px }
+  #footer { justify-content: center; gap: 0; padding-bottom: calc(78px + env(safe-area-inset-bottom)); text-align: center }
+  html { scroll-padding-bottom: 78px }
+  .focus-card .danger { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none }
+}
+@media (forced-colors: active) {
+  [aria-current] { outline: 2px solid Highlight }
+}
