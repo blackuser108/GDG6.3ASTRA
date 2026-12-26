@@ -4,7 +4,7 @@ import {
   buildSelfTest, clampCenter, countSelfTest, findStartLevel, gainForStep, levelGainsAround, stepForGain,
 } from '../logic/levels.js'
 import { TURN_SECONDS, playPreview, startListening } from '../audio/player.js'
-import { Actions, Button, ErrorNote, LevelList, Note, Screen, TurnGrid } from './parts.jsx'
+import { Actions, Button, DOUBLE_CLICK_MS, ErrorNote, LevelList, Note, Screen, TurnGrid } from './parts.jsx'
 
 const field = 'mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 font-medium'
 const DURATION = `${Math.floor((TOTAL_TURNS * TURN_SECONDS) / 60)} phút ${(TOTAL_TURNS * TURN_SECONDS) % 60} giây`
@@ -22,6 +22,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
   const trials = useRef([])
   const levelGains = levelGainsAround(center)
   const run = useRef(null)
+  const lastPress = useRef(-Infinity)
   const alive = useRef(true)
   const tag = `Hồ sơ ${user.displayLabel} / Tự nghe thử`
 
@@ -75,6 +76,12 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
   }
 
   const toggle = (n) => setHeard((list) => (list.includes(n) ? list.filter((x) => x !== n) : [...list, n]))
+  // Nhấn đúp hoặc giữ phím chỉ tính là một lần bấm, để không tự bỏ mất lượt vừa ghi.
+  function press(e) {
+    const repeated = e.timeStamp - lastPress.current < DOUBLE_CLICK_MS
+    lastPress.current = e.timeStamp
+    if (!repeated) toggle(turn)
+  }
 
   if (step === 'setup') {
     return (
@@ -125,7 +132,7 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
         <div role="progressbar" aria-label="Tiến độ" aria-valuemin={0} aria-valuemax={TOTAL_TURNS} aria-valuenow={turn} className="my-5 h-[9px] rounded-full bg-[#e6edf0]">
           <div className="h-full rounded-full bg-[#008672]" style={{ width: `${(100 * turn) / TOTAL_TURNS}%` }} />
         </div>
-        <Button kind={marked ? 'primary' : 'plain'} aria-pressed={marked} disabled={!turn} onClick={() => toggle(turn)} className="w-full py-7! text-2xl">
+        <Button kind={marked ? 'primary' : 'plain'} aria-pressed={marked} disabled={!turn} onClick={press} className="w-full py-7! text-2xl">
           {marked ? 'Đã ghi: có nghe' : 'Tôi nghe thấy'}
         </Button>
         <p className="mt-3 text-soft">Không nghe thấy thì không cần bấm. Bấm nhầm thì bấm lại để bỏ. Xong {TOTAL_TURNS} lượt bạn vẫn sửa được.</p>
