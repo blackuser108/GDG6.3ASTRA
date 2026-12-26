@@ -41,3 +41,29 @@ test('Dữ liệu hỏng hoặc của demo V3 được giữ bản sao, không l
     assert.equal(storage.getItem(`${STORAGE_KEY}.ban-sao`), raw)
   }
 })
+
+test('Đúng phiên bản nhưng thiếu nhánh hoặc thiếu trường thì coi là hỏng', () => {
+  const added = addUser(loadStore(fakeStorage()), 'P1')
+  const id = added.activeUserId
+  const good = saveUserProfile(added, id, result(800))
+  const withProfile = (change) => ({ ...good, users: { [id]: { ...good.users[id], profile: { ...good.users[id].profile, ...change } } } })
+  const broken = [
+    { schemaVersion: good.schemaVersion },
+    { ...good, users: null },
+    { ...good, users: [] },
+    { ...good, users: { [id]: null } },
+    { ...good, calibrationSessions: null },
+    withProfile({ scores: undefined }),
+    withProfile({ gain: null }),
+    withProfile({ volumeLevel: undefined }),
+  ]
+  for (const data of broken) {
+    const storage = fakeStorage()
+    storage.setItem(STORAGE_KEY, JSON.stringify(data))
+    assert.deepEqual(loadStore(storage).users, {})
+    assert.equal(storage.getItem(`${STORAGE_KEY}.ban-sao`), JSON.stringify(data))
+  }
+  const storage = fakeStorage()
+  saveStore(good, storage)
+  assert.deepEqual(loadStore(storage).users, good.users)
+})

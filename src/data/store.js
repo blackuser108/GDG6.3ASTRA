@@ -1,6 +1,6 @@
 // Kho dữ liệu trong trình duyệt, cấu trúc theo docs/T-003-data-schema.md (3.0-profile).
 // Các hàm sửa dữ liệu trả về bản mới, không sửa bản cũ. Tham số storage chỉ để chạy test bằng Node.
-import { REPEATS } from '../logic/listening.js'
+import { FREQUENCIES, REPEATS } from '../logic/listening.js'
 
 export const STORAGE_KEY = 'sona.profiles.v3'
 const SCHEMA_VERSION = '3.0-profile'
@@ -13,7 +13,7 @@ const emptyStore = () => ({
   activeUserId: null,
   activeRoomId: null,
   soundCatalog: [
-    ...[800, 1200, 1800, 2400].map(tone),
+    ...FREQUENCIES.map(tone),
     { id: 'NORMAL', freqHz: 880, label: 'Chuông thường', gain: 0.25, durationMs: 1000, type: 'square' },
   ],
   users: {},
@@ -24,13 +24,34 @@ const emptyStore = () => ({
   alarmLogs: [],
 })
 
+const isMap = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isProfile = (p) =>
+  isMap(p) &&
+  FREQUENCIES.includes(p.defaultToneHz) &&
+  p.gain > 0 &&
+  typeof p.volumeLevel === 'string' &&
+  typeof p.deviceInfo === 'string' &&
+  isMap(p.scores) &&
+  FREQUENCIES.every((hz) => Number.isInteger(p.scores[hz]))
+
+// Đủ những gì giao diện cần đọc. Thiếu một phần thì coi là hỏng, để ứng dụng không sập giữa chừng.
+const isValidStore = (store) =>
+  isMap(store) &&
+  store.schemaVersion === SCHEMA_VERSION &&
+  isMap(store.users) &&
+  Array.isArray(store.calibrationSessions) &&
+  Object.entries(store.users).every(
+    ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && (u.profile === null || isProfile(u.profile)),
+  )
+
 // Báo lỗi (throw) khi trình duyệt chặn lưu trữ, để giao diện nói cho người dùng biết.
 export function loadStore(storage = window.localStorage) {
   const raw = storage.getItem(STORAGE_KEY)
   if (raw === null) return emptyStore()
   try {
     const store = JSON.parse(raw)
-    if (store.schemaVersion === SCHEMA_VERSION) return store
+    if (isValidStore(store)) return store
   } catch {
     // Không đọc được, xử lý như dữ liệu lạ ở dưới.
   }
