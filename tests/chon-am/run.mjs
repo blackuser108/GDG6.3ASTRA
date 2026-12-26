@@ -1,75 +1,113 @@
 // Chạy từ thư mục gốc của repo: node tests/chon-am/run.mjs
 // Mã thoát: 0 = sản phẩm đạt hết, 1 = có ca không đạt, 2 = chưa nối đủ với sản phẩm.
 import { isDeepStrictEqual } from 'node:util'
-import { countingCases, selectionCases } from './cases.mjs'
+import { countingCases, defaultCatalog, normalCases, roomCases, tieCases } from './cases.mjs'
 import * as sample from './ham-mau.mjs'
 import * as product from './ket-noi.mjs'
 
-const OWNER = 'P1'
-const TONES = ['A', 'B', 'C'].map((id) => ({ id, gain: 0.1 })) // độ lớn giả lập, như nhau
-const NOT_CONNECTED = 'CHƯA NỐI VỚI SẢN PHẨM'
+const SETTER = 'P1'
+const PASS = 'ĐẠT'
+const FAIL = 'KHÔNG ĐẠT'
+const WAITING = 'CHƯA NỐI VỚI SẢN PHẨM'
 
-const label = (toneId) => (toneId === 'normal' ? 'chuông thường' : toneId === null ? 'không có âm phù hợp' : `âm ${toneId}`)
 const show = (value) => JSON.stringify(value) ?? String(value)
-const pass = { status: 'ĐẠT' }
-const fail = (detail) => ({ status: 'KHÔNG ĐẠT', detail })
-const missing = (names) => ({ status: NOT_CONNECTED, detail: `còn thiếu ${names.join(', ')}` })
-
-function checkCounting(testCase, fns) {
-  if (!fns.countHeard) return missing(['countHeard'])
-  const actual = fns.countHeard(structuredClone({ schedule: testCase.schedule, heard: testCase.heard }))
-  return isDeepStrictEqual({ ...actual }, testCase.expected)
-    ? pass
-    : fail(`cần ${show(testCase.expected)}, nhận ${show(actual)}`)
+// So các trường có trong expected. Sản phẩm trả thêm trường khác vẫn được.
+function mismatch(expected, actual) {
+  for (const [key, value] of Object.entries(expected))
+    if (!isDeepStrictEqual(actual?.[key], value)) return `${key}: cần ${show(value)}, nhận ${show(actual?.[key])}`
 }
 
-function checkSelection(testCase, fns) {
-  const { counts, recheck, expected } = testCase
-  const needed = recheck ? ['selectTone', 'verifyTone'] : ['selectTone']
+// Mỗi phần kiểm tra trả về câu báo lỗi, hoặc undefined nếu đạt.
+const checkCounting = ({ trials, responses, expected }) => ({
+  computeCounts: (fn) => mismatch({ counts: expected }, { counts: fn(...structuredClone([trials, responses, Object.keys(responses)])) }),
+})
 
-  if (fns.selectTone) {
-    const result = fns.selectTone(structuredClone({ ownerId: OWNER, tones: TONES, counts }))
-    if (result?.toneId === undefined) return fail(`selectTone phải trả về { toneId }, nhận ${show(result)}`)
-    if (result.toneId !== expected.selected)
-      return fail(`vòng thử: cần ${label(expected.selected)}, nhận ${label(result.toneId)}`)
+const checkNormal = ({ saved, normal, expected }) => ({
+  verifyAgainstNormal: (fn) =>
+    mismatch(
+      { passed: expected, finalSoundId: expected ? 'S800' : 'NORMAL' },
+      fn(structuredClone({ S800: saved, NORMAL: normal }), 'S800', SETTER)),
+})
+
+const checkRoom = ({ steps, profiles, soundCatalog = defaultCatalog }) => ({
+  suggestForRoom: (fn) => {
+    const shared = structuredClone(profiles)
+    for (const [i, { userId, room, expected }] of steps.entries()) {
+      const where = steps.length > 1 ? `bước ${i + 1}, ` : ''
+      const input = { userId, room: structuredClone(room), profiles: shared, soundCatalog: structuredClone(soundCatalog) }
+      const problem = mismatch(expected, fn(input))
+      if (problem) return where + problem
+      if (!isDeepStrictEqual(shared, profiles)) return `${where}hồ sơ hoặc âm đã lưu bị thay đổi`
+      if (!isDeepStrictEqual(input.room, room)) return `${where}danh sách phòng bị thay đổi`
+    }
+  },
+})
+
+const checkTie = (testCase) => ({
+  selectBestSound: (fn) => {
+    const { profiles, soundCatalog, tie } = testCase
+    const counts = Object.fromEntries(
+      Object.keys(profiles[SETTER].counts).map((sampleId) =>
+        [sampleId, Object.fromEntries(Object.entries(profiles).map(([id, p]) => [id, p.counts[sampleId]]))]))
+    return mismatch(tie, fn(counts, SETTER, structuredClone(soundCatalog)))
+  },
+  ...checkRoom(testCase),
+})
+
+const groups = [
+  ['Đếm số lượt nghe thấy', countingCases, checkCounting],
+  ['Gợi ý theo phòng', roomCases, checkRoom],
+  ['Xử lý hòa', tieCases, checkTie],
+  ['So với chuông thường', normalCases, checkNormal],
+]
+
+function expectedText({ expected, steps }) {
+  if (typeof expected === 'boolean') return expected ? 'giữ âm đã lưu' : 'chuông thường'
+  if (expected) return show(expected)
+  return steps
+    .map(({ expected: e }) =>
+      e.suggestedSampleId === undefined ? `báo thiếu ${e.missingIds.join(', ')}`
+      : e.suggestedSampleId === null ? 'không gợi ý'
+      : `gợi ý ${e.suggestedSampleId.slice(1)} Hz (${e.suggestedTotal} thay vì ${e.savedTotal})`)
+    .join(' > ')
+}
+
+function runCase(parts, fns) {
+  const absent = []
+  for (const [name, check] of Object.entries(parts)) {
+    if (!fns[name]) {
+      absent.push(name)
+      continue
+    }
+    try {
+      const problem = check(fns[name])
+      if (problem) return { status: FAIL, detail: `${name}: ${problem}` }
+    } catch (error) {
+      return { status: FAIL, detail: `${name} báo lỗi: ${error?.message ?? error}` }
+    }
   }
-
-  let final = 'normal'
-  if (recheck && fns.verifyTone) {
-    const result = fns.verifyTone(structuredClone({ ownerId: OWNER, ...recheck }))
-    if (typeof result?.keep !== 'boolean') return fail(`verifyTone phải trả về { keep: true/false }, nhận ${show(result)}`)
-    if (result.keep) final = expected.selected
-  }
-
-  const absent = needed.filter((name) => !fns[name])
-  if (absent.length && !(recheck && fns.verifyTone && final !== expected.final)) return missing(absent)
-  return final === expected.final ? pass : fail(`kết quả cuối: cần ${label(expected.final)}, nhận ${label(final)}`)
+  return absent.length ? { status: WAITING, detail: `còn thiếu ${absent.join(', ')}` } : { status: PASS }
 }
 
 function runAll(title, fns) {
   console.log(`\n${title}`)
-  const all = [
-    ...countingCases.map((testCase) => [testCase, checkCounting]),
-    ...selectionCases.map((testCase) => [testCase, checkSelection]),
-  ]
-  return all.map(([testCase, check]) => {
-    let result
-    try {
-      result = check(testCase, fns)
-    } catch (error) {
-      result = fail(`hàm báo lỗi: ${error?.message ?? error}`)
+  const statuses = []
+  for (const [groupName, cases, toParts] of groups) {
+    console.log(`  ${groupName}`)
+    for (const testCase of cases) {
+      const { status, detail } = runCase(toParts(testCase), fns)
+      console.log(`    [${testCase.data}] Ca ${testCase.id}. ${testCase.name} | kết quả đúng: ${expectedText(testCase)} | ${status}`)
+      if (detail) console.log(`        ${detail}`)
+      if (status === FAIL) console.log(`        Vì sao: ${testCase.why}`)
+      statuses.push(status)
     }
-    const expected = testCase.expected.final ? label(testCase.expected.final) : show(testCase.expected)
-    console.log(`  [${testCase.data}] Ca ${testCase.id}. ${testCase.name} | kết quả đúng: ${expected} | ${result.status}`)
-    if (result.detail) console.log(`      ${result.detail}`)
-    if (result.status === 'KHÔNG ĐẠT') console.log(`      Vì sao: ${testCase.why}`)
-    return result.status
-  })
+  }
+  return statuses
 }
 
-const unlabeled = [...countingCases, ...selectionCases].filter((testCase) => testCase.data !== 'giả lập')
+const unlabeled = groups.flatMap(([, cases]) => cases).filter(({ data }) => data !== 'giả lập')
 if (unlabeled.length) {
-  console.error(`Ca ${unlabeled.map((testCase) => testCase.id).join(', ')} thiếu nhãn "giả lập".`)
+  console.error(`Ca ${unlabeled.map(({ id }) => id).join(', ')} thiếu nhãn "giả lập".`)
   process.exit(1)
 }
 
@@ -79,15 +117,15 @@ const sampleStatuses = runAll('1. Kiểm tra bộ ca bằng hàm mẫu (không p
 const productStatuses = runAll('2. Kiểm tra hàm của sản phẩm', product)
 
 const total = productStatuses.length
-const sampleFailed = count(sampleStatuses, 'KHÔNG ĐẠT')
-const failed = count(productStatuses, 'KHÔNG ĐẠT')
-const waiting = count(productStatuses, NOT_CONNECTED)
+const passed = count(productStatuses, PASS)
+const failed = count(productStatuses, FAIL)
+const waiting = count(productStatuses, WAITING)
 
 console.log('\nTóm tắt')
-console.log(`  Bộ ca:    ${total - sampleFailed}/${total} khớp với hàm mẫu`)
+console.log(`  Bộ ca:    ${count(sampleStatuses, PASS)}/${total} khớp với hàm mẫu`)
 console.log(
   waiting === total
     ? '  Sản phẩm: chưa nối với sản phẩm, chưa có kết luận'
-    : `  Sản phẩm: ${count(productStatuses, 'ĐẠT')} đạt, ${failed} không đạt, ${waiting} chưa nối với sản phẩm`,
+    : `  Sản phẩm: ${passed} đạt, ${failed} không đạt, ${waiting} chưa nối với sản phẩm`,
 )
-process.exitCode = sampleFailed || failed ? 1 : waiting ? 2 : 0
+process.exitCode = failed || count(sampleStatuses, FAIL) ? 1 : waiting ? 2 : 0
