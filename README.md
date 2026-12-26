@@ -16,6 +16,6 @@ Sona giúp người ở chung phòng chọn báo thức cá nhân. **V3 là bả
 | V2 · Bốn tài khoản mô phỏng | [ZIP](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer-V2.zip) | sona-room.html | [Luồng V2](demos/SONA-V2.md) |
 | V1 · Ba người chung laptop | [ZIP](https://github.com/blackuser108/GDG6.3ASTRA/raw/refs/heads/main/demos/Sona-Designer.zip) | sona-demo.html | Mở sona-flow.html |
 
-Các bản này mô phỏng giao diện bằng dữ liệu mẫu. Chưa phát âm, đo thực tế, đăng nhập hay đồng bộ thiết bị. V3 lưu hồ sơ trong trình duyệt hiện tại. Kết quả nghe khi thức không đảm bảo người khác sẽ ngủ tiếp.
+V3 có tự nghe thử và thử loa bằng Web Audio. Báo thức mặc định chỉ hiển thị. Tải lại hoặc chuyển tài khoản sẽ tắt âm. Các tài khoản được mô phỏng và dữ liệu lưu trong trình duyệt hiện tại. Xem [điều kiện phát hành](demos/PRODUCTION.md). Kết quả nghe khi thức không đảm bảo người khác sẽ ngủ tiếp.
 
 [Ghi chú chung về demo](.shared-memory/README.md)

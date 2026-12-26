@@ -2,18 +2,20 @@
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sona · Phòng của tôi · V3</title>
 <style>
+details{border-top:1px solid #c6d7eb;padding:12px 0}summary{padding:8px 0;cursor:pointer;color:#006c60;font-weight:650}section form{margin-top:20px}section h1,section .eyebrow{overflow-wrap:anywhere}section select{min-width:0;max-width:100%}
 *{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#122541;font:16px/1.55 system-ui,sans-serif}main{display:grid;grid-template-columns:38% 62%;min-height:100vh}aside{background:#101e38;color:white;padding:5vh 4vw;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:25px}header,nav,footer,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}header,nav{width:100%}strong{font-size:27px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}small,label,.eyebrow{font-weight:650;font-size:14px}header small{color:#b4c7e2;font-weight:500}a{color:#006c60;font-weight:600;text-decoration:none}button,select,input{font:inherit;color:inherit;border:1px solid #bdced7;border-radius:12px;background:white;padding:12px 16px;min-width:0}button,select{cursor:pointer}button{font-weight:600}button:hover,select:hover{border-color:#006c60;background:#edf8f4}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e89a50;outline-offset:3px}.primary,.picked,.primary:hover,.picked:hover{background:#006c60;color:white;border-color:#006c60}.primary:hover{background:#005249}.primary{padding:15px 26px}.clock{border:1px solid #325070;border-radius:50%;width:min(23vw,310px);aspect-ratio:1;display:grid;place-content:center;text-align:center;position:relative;background:radial-gradient(circle,#192f50 60%,transparent 60.5%,transparent 65%,#284466 65.5%,transparent 66%)}.clock:before{content:"";position:absolute;inset:9%;border-radius:100%;background:repeating-conic-gradient(#70f0cc 0deg 1deg,transparent 1deg 30deg),repeating-conic-gradient(#608094 0deg .55deg,transparent .55deg 6deg);mask:radial-gradient(circle,transparent 66%,black 66.5%)}.clock svg{margin:auto}.clock b{font-size:clamp(40px,4.4vw,64px);letter-spacing:-.05em;line-height:1.2}.clock small{color:#b4c7e2;margin-top:6px;font-weight:500}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}nav button{background:transparent;border:0;color:#b4c7e2;text-align:left;font-size:15px;padding:12px 8px}nav button:hover,nav [aria-current]{background:#1a3651;color:#70f0cc}nav span{font-size:12px;margin-right:9px;opacity:.85}article{display:flex;flex-direction:column;justify-content:space-between;padding:5vh 6vw;gap:40px}section{width:100%;max-width:620px;margin:auto}h1{font-size:clamp(32px,3.3vw,54px);line-height:1.14;letter-spacing:-.045em;margin:12px 0}p,footer{color:#405d79}p{margin:10px 0 26px}.eyebrow{letter-spacing:1.6px;color:#006c60;text-transform:uppercase;font-size:13px}.note{padding:16px 20px;background:#dff5ec;border-radius:14px;margin:24px 0;color:#09594f;font-size:15px}.row{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 24px}.row label{min-width:0}.row input{width:100%;margin-top:7px;font-weight:500;font-size:17px}select{max-width:100%;font-size:14px}section select{width:100%;margin-top:8px;font-size:16px}.actions{justify-content:flex-start;flex-wrap:wrap;margin-top:24px}footer{font-size:13px;border-top:1px solid #c6d7eb;padding-top:18px}footer button{font-size:13px;white-space:nowrap;padding:7px 12px;background:transparent}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.grid button{padding:12px 0}.big{font-size:clamp(54px,6vw,88px);letter-spacing:-.05em;font-weight:650;font-variant-numeric:tabular-nums}progress{width:100%;accent-color:#006c60}table{border-collapse:collapse;width:100%;text-align:center;font-size:15px;table-layout:fixed;overflow-wrap:anywhere}th,td{padding:12px 2px;border-bottom:1px solid #c6d7eb}tr.best{background:#dff5ec;color:#006c60;font-weight:bold}input[type=time]{font-size:36px;display:block;margin:12px 0;width:100%}.ring{width:100%;font-size:26px}.error{color:#9f3824}h1,button,.note{overflow-wrap:anywhere}
 @media(max-width:880px){main{display:block}aside{padding:16px 5%;gap:14px}.clock{display:none}nav{display:flex;overflow:auto;justify-content:flex-start}nav button{white-space:nowrap;padding:9px}article{padding:24px 5%;gap:32px}article header{flex-wrap:wrap}select{padding:10px}.row input{padding:10px}.row{gap:8px}footer{align-items:flex-start}}
-h1:focus{outline:none}.panel{border:1px solid #c6d7eb;border-radius:16px;background:white;margin:20px 0;padding:0 18px}.member{display:flex;align-items:center;gap:12px;padding:15px 0}.member+.member{border-top:1px solid #e3e9ec}.member small{display:block;color:#405d79;font-weight:450}.member button{margin-left:auto;padding:8px 12px;font-size:14px}.avatar{border-radius:50%;display:grid;place-items:center;background:#dff5ec;color:#006c60;width:42px;height:42px;font-weight:bold;flex:none}.badge{margin-left:auto;color:#006c60;font-weight:600;font-size:14px}.wide{width:100%;margin-top:8px}.choice{display:block;text-align:left;width:100%;margin:10px 0}.choice small{float:right}nav button{font-size:14px}article{padding:4vh 5vw;gap:24px}.meter{background:#e6edf0;border-radius:9px;height:9px;margin-top:10px}.meter div{background:#008672;height:100%;border-radius:9px}.member>div:nth-child(2){flex:1}aside{min-height:100vh;position:sticky;top:0;height:100vh}footer{flex-wrap:wrap}section h1{font-size:clamp(32px,3vw,48px)}@media(max-width:880px){aside{position:static;min-height:0;height:auto}.member{gap:8px}.member button{font-size:13px}.avatar{width:34px;height:34px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:6px}article header{gap:8px}article header select{max-width:60%;font-size:13px}.big{font-size:48px}}@media(max-height:630px){.clock{display:none}}nav{overflow:auto;max-height:220px;flex-shrink:0}.member{flex-wrap:wrap}.member .badge{font-size:13px}aside{gap:14px}.clock{flex-shrink:0}@media(max-height:780px){.clock{width:190px}.clock b{font-size:34px}}</style>
+h1:focus{outline:none}.panel{border:1px solid #c6d7eb;border-radius:16px;background:white;margin:20px 0;padding:0 18px}.member{display:flex;align-items:center;gap:12px;padding:15px 0}.member+.member{border-top:1px solid #e3e9ec}.member small{display:block;color:#405d79;font-weight:450}.member button{margin-left:auto;padding:8px 12px;font-size:14px}.avatar{border-radius:50%;display:grid;place-items:center;background:#dff5ec;color:#006c60;width:42px;height:42px;font-weight:bold;flex:none}.badge{margin-left:auto;color:#006c60;font-weight:600;font-size:14px}.wide{width:100%;margin-top:8px}.choice{display:block;text-align:left;width:100%;margin:10px 0}.choice small{float:right}nav button{font-size:14px}article{padding:4vh 5vw;gap:24px}.meter{background:#e6edf0;border-radius:9px;height:9px;margin-top:10px}.meter div{background:#008672;height:100%;border-radius:9px}.member>div:nth-child(2){flex:1}aside{min-height:100vh;position:sticky;top:0;height:100vh}footer{flex-wrap:wrap}section h1{font-size:clamp(32px,3vw,48px)}@media(max-width:880px){aside{position:static;min-height:0;height:auto}.member{gap:8px}.member button{font-size:13px}.avatar{width:34px;height:34px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:6px}article header{gap:8px}article header select{max-width:60%;font-size:13px}.big{font-size:48px}}@media(max-height:630px){.clock{display:none}}nav{overflow:auto;max-height:220px;flex-shrink:0}.member{flex-wrap:wrap}.member .badge{font-size:13px}aside{gap:14px}.clock{flex-shrink:0}@media(max-height:780px){.clock{width:190px}.clock b{font-size:34px}}button:disabled{opacity:.55;cursor:not-allowed}footer [role=alert]{color:#96311e;font-weight:700}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}dialog{max-width:min(90vw,450px);color:inherit;border:0;border-radius:18px;padding:24px}dialog::backdrop{background:#101e3899}</style>
 <main><aside><header><strong><svg width="29" height="30" aria-hidden="true" viewBox="0 0 30 30"><path stroke="#70f0cc" stroke-linecap="round" stroke-width="3" d="M2 12v6M7 7v16M12 2v26M17 9v12M22 5v20M27 12v6"/></svg>Sona</strong><small>MiniHack 2026</small></header>
 <div class="clock"><svg width="58" height="32" viewBox="0 0 58 32" aria-hidden="true"><path stroke="#ffac6b" fill="none" stroke-width="3" stroke-linecap="round" d="M3 29H55M14 29a15 15 0 0 1 30 0M29 3v5M9 10l4 4M49 10l-4 4M3 20l5 2M55 20l-5 2"/></svg><b id="dial">05:30</b><small id="owner">Báo thức của An</small></div>
 <nav aria-label="Chuyển tài khoản mô phỏng"></nav></aside>
 <article><header><a href="sona-profile-flow.html">← Sơ đồ V3</a><select id="page" aria-label="Màn hình"><option>Phòng của tôi</option><option>Âm cá nhân</option><option>Báo thức</option><option>Thử trong phòng</option></select></header>
 <section id="content"></section>
-<footer><span>Demo cục bộ · Dữ liệu mẫu, không phát âm hay thu mic.</span><div><button onclick="reset(true)">Phòng mẫu</button> <button onclick="reset(false)">Phòng mới</button></div></footer></article></main>
+<footer><span>Demo cục bộ · Chỉ bật âm khi bạn chủ động thử. Không thu mic.</span><div><button onclick="reset(true)">Phòng của tôi</button> <button onclick="reset(false)">Phòng mới</button></div></footer></article></main>
+<script src="sona-core.js"></script>
 <script>
 const $=s=>document.querySelector(s),page=$('#page')
-const names=['An','Bình','Chi','Dũng'], tones=[800,1200,1800,2400], times=['05:30','06:45','07:00','08:15']
+const names=['An','Bình','Chi','Dũng'], tones=SonaCore.tones, times=['05:30','06:45','07:00','08:15']
 let users,id,room,active,trial
 const user=()=>users[id], hz=u=>u.tone?u.tone+' Hz':'Chưa có âm'
 const button=(label,action,c='')=>'<button class="'+c+'" onclick="'+action+'">'+label+'</button>'
@@ -22,27 +24,60 @@ const note=s=>'<div class="note">'+s+'</div>'
 const actions=(...buttons)=>'<div class="actions">'+buttons.join('')+'</div>'
 const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const key='sona.profiles.v3'
-let rooms=[],current=-1,stored=true
+let rooms=[],current=-1
 function account(name,i){return {name,time:times[i]||'07:00',tone:tones[i%4],scores:tones.map((_,j)=>[5,4,2,3][(j-i%4+4)%4]),at:0,heard:false}}
-function persist(){
- try{localStorage.setItem(key,JSON.stringify({users:users.map(({name,time,tone,scores})=>({name,time,tone,scores})),rooms,current,id}))}
- catch{stored=false;$('footer span').textContent='Trình duyệt chặn lưu. Hồ sơ chỉ tồn tại trong tab này.'}
+let snapshot=null,blocked=false,stale=false
+function invalidate(){
+ if(stale)return
+ stale=blocked=true
+ endTest();releaseAudio()
+ document.querySelector('main').inert=true
+ const dialog=document.createElement('dialog')
+ dialog.innerHTML='<h2>Phòng đã thay đổi ở tab khác</h2><p>Tab này đã dừng phát âm và hẹn giờ để tránh dùng lịch cũ.</p>'+primary('Tải lại dữ liệu','location.reload()')
+ dialog.addEventListener('cancel',e=>e.preventDefault())
+ document.body.append(dialog);dialog.showModal()
+ warn('Dữ liệu đã đổi ở tab khác. Tải lại để tiếp tục.')
 }
+function checkChange(){
+ if(!blocked)try{if(localStorage.getItem(key)!==snapshot)invalidate()}catch{invalidate()}
+ return stale
+}
+addEventListener('storage',e=>{if(e.key===key||e.key===null)checkChange()})
+addEventListener('pageshow',checkChange)
+function warn(text){
+ const el=$('footer span');el.setAttribute('role','alert');el.textContent=text
+}
+function persist(){
+ if(blocked)return
+ try{
+  const raw=localStorage.getItem(key)
+  if(raw!==snapshot)return invalidate()
+  const next=JSON.stringify({users:users.map(({name,time,tone,scores,at,fast,alarmTone,lastAlarm,measured,share,measuredAt})=>({name,time,tone,scores,at,fast,alarmTone,lastAlarm,measured,share,measuredAt})),rooms,current,id})
+  if(next!==raw)localStorage.setItem(key,next)
+  snapshot=next
+ }catch{blocked=true;warn('Chỉ lưu trong tab này. Kiểm tra quyền lưu trữ của trình duyệt.')}
+}
+
 function loadRoom(index){
  current=index;trial=null
  const r=rooms[index];room=r?.name||''
  users.forEach((v,i)=>{v.joined=!!r?.members.includes(i);v.invited=!!r?.pending.includes(i)})
  go(0)
 }
-function reset(full){if(full)id=0;loadRoom(full?0:-1)}
+function reset(full){loadRoom(full?rooms.findIndex(r=>r.members.includes(id)||r.pending.includes(id)):-1)}
 function boot(){
  let data
- try{data=JSON.parse(localStorage.getItem(key))}catch{}
- users=data?data.users.map((v,i)=>({...account(v.name,i),...v})):names.map(account)
+ try{
+  snapshot=localStorage.getItem(key)
+  if(snapshot!==null){const d=JSON.parse(snapshot);if(!SonaCore.validState(d,Date.now()))throw Error();data=d}
+ }catch{blocked=true;warn('Không đọc được dữ liệu cũ. Đang dùng mẫu tạm, không ghi đè hồ sơ.')}
+ users=data?data.users.map((v,i)=>({...account(v.name,i),time:v.time,tone:v.tone,scores:v.scores,at:v.at||0,alarmTone:v.alarmTone,fast:v.fast===true,lastAlarm:v.lastAlarm,measuredAt:Number.isSafeInteger(v.measuredAt)&&v.measuredAt>0&&v.measuredAt<=Date.now()?v.measuredAt:null,share:v.share===true,measured:v.measured===true})):names.map(account)
+ for(const v of users)if(v.at&&!SonaCore.eligible(v)){v.at=0;v.lastAlarm='Lịch cũ đã hủy do âm không đạt ngưỡng.';warn(v.lastAlarm)}
  rooms=data?.rooms||[{name:'Phòng 402',members:[0,1,2,3],pending:[]}]
  id=data?.id||0;loadRoom(data?.current??0)
 }
 function nav(){
+ releaseOtherAlarms()
  persist()
  const u=user()
  $('#dial').textContent=u.time
@@ -51,89 +86,343 @@ function nav(){
 }
 function switchTo(i){id=i;go(users[i].joined?active:0)}
 function show(tag,title,body){
+ endTest()
  nav();$('#content').innerHTML='<div class="eyebrow">Máy '+user().name+'　/　'+tag+'</div><h1 tabindex="-1">'+title+'</h1>'+body
  $('h1').focus({preventScroll:true})
 }
 page.onchange=()=>go(page.selectedIndex)
 function go(i){
  active=page.selectedIndex=i
- if(user().at&&user().at<=Date.now())return ring()
+ const phase=SonaCore.phase(user().at,Date.now())
+ if(phase==='expired')return finishAlarm(user(),'Đã lỡ giờ')
+ if(phase==='ring')return ring()
  if(i===1)return profile()
  if(i===2)return alarm()
  if(!user().joined)return lobby()
  ;[home,profile,alarm,checkRoom][i]()
 }
 function picker(){
- return '<label>Chuyển phòng<select onchange="loadRoom(+this.value)">'+rooms.map((r,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+safe(r.name)+'</option>').join('')+'<option value="-1" '+(current<0?'selected':'')+'>+ Tạo phòng mới</option></select></label>'
+ const invitations=rooms.filter(r=>r.pending.includes(id)).length
+ const items=rooms.map((r,i)=>{
+   const invited=r.pending.includes(id)
+   if(!invited&&!r.members.includes(id))return ''
+   return '<option value="'+i+'" '+(i===current?'selected':'')+'>'+(invited?'Lời mời · ':'')+safe(r.name)+' · '+safe(users[r.members[0]].name)+'</option>'
+ }).join('')
+ const placeholder=current>=0&&!user().joined&&!user().invited?'<option disabled selected>Chọn phòng</option>':''
+ return (trial?note('Đang thử âm chung. Đổi phòng hoặc thay đổi thành viên và lời mời sẽ kết thúc lượt thử này.'):'')+'<label>Chuyển phòng'+(invitations?' · '+invitations+' lời mời':'')+'<select onchange="loadRoom(+this.value)">'+placeholder+items+'<option value="-1" '+(current<0?'selected':'')+'>+ Tạo phòng mới</option></select></label>'
+}
+function accountIntro(){
+ return user().tone?note('Âm của bạn · <b>'+hz(user())+'</b><br>Hồ sơ dùng chung cho mọi phòng. Bạn không cần đo lại.'):
+ note('Bạn chưa có hồ sơ âm. Thử một lần để dùng lại ở mọi phòng.')+primary('Thiết lập âm cá nhân','go(1)')
 }
 function lobby(){
  active=page.selectedIndex=0
- if(current<0)return show('Chủ phòng','Tạo phòng chung',picker()+note('Hồ sơ của '+user().name+' vẫn giữ âm '+hz(user())+'. Bạn không cần đo lại.')+'<form onsubmit="createRoom(event)"><label>Tên phòng<input class="wide" required maxlength="32" value="Phòng '+(402+rooms.length)+'"></label><div class="actions"><button class="primary">Tạo phòng</button></div></form>')
- show('Lời mời',user().invited?'Mời bạn vào '+safe(room):'Chưa tham gia',picker()+note('Hồ sơ của '+user().name+' · '+hz(user())+' · Dùng chung cho mọi phòng.')+(user().invited?primary('Tham gia phòng','joinRoom()'):button('Xem hồ sơ','go(1)')))
+ if(current<0){
+  let n=402
+  while(rooms.some(r=>r.name==='Phòng '+n&&r.members[0]===id))n++
+  return show('Chủ phòng','Tạo phòng chung',picker()+accountIntro()+'<form onsubmit="createRoom(event)"><label>Tên phòng<input class="wide" required maxlength="32" value="Phòng '+n+'" oninput="this.setCustomValidity(\'\')"></label><div class="actions"><button class="primary">Tạo phòng</button></div></form>')
+ }
+ if(user().invited){
+  const r=rooms[current]
+  return show('Lời mời','Mời bạn vào '+safe(room),picker()+note(safe(users[r.members[0]].name)+' mời bạn tham gia. Bạn có thể chọn chia sẻ kết quả để tính gợi ý sau khi vào phòng.')+actions(primary('Tham gia phòng','joinRoom()'),button('Từ chối',`roomAction('decline',${id})`)))
+ }
+ show('Phòng của tôi','Chọn phòng để tiếp tục',picker()+accountIntro()+actions(primary('Tạo phòng mới','loadRoom(-1)'),button('Xem hồ sơ','go(1)')))
 }
-function createRoom(e){e.preventDefault();rooms.push({name:$('form input').value.trim()||'Phòng mới',members:[id],pending:[]});loadRoom(rooms.length-1)}
-function joinRoom(){const r=rooms[current];r.pending=r.pending.filter(i=>i!==id);r.members.push(id);loadRoom(current)}
-function invite(i){rooms[current].pending.push(i);loadRoom(current)}
-function removeMember(i){const r=rooms[current];r.members=r.members.filter(j=>j!==i);r.pending=r.pending.filter(j=>j!==i);loadRoom(current)}
-function createGuest(){const i=users.length;users.push(account('Bạn '+(i+1),i));invite(i)}
+function createRoom(e){
+ e.preventDefault()
+ const field=e.target.querySelector('input'),name=field.value.trim().normalize('NFC')
+ if(!name||name.length>32||rooms.some(r=>r.members[0]===id&&r.name.toLowerCase()===name.toLowerCase())){
+  field.setCustomValidity(!name?'Vui lòng nhập tên phòng.':name.length>32?'Tên phòng tối đa 32 ký tự.':'Bạn đã tạo phòng trùng tên. Hãy chọn tên khác.')
+  return field.reportValidity()
+ }
+ rooms.push({name,members:[id],pending:[]})
+ loadRoom(rooms.length-1)
+}
+function joinRoom(){
+ const r=rooms[current]
+ if(!r?.pending.includes(id)||r.members.includes(id))return go(0)
+ r.pending=r.pending.filter(i=>i!==id)
+ r.members.push(id)
+ loadRoom(current)
+}
+function invite(i){
+ const r=rooms[current]
+ if(r?.members[0]!==id||!users[i]||r.members.includes(i)||r.pending.includes(i))return
+ r.pending.push(i)
+ loadRoom(current)
+}
+function createGuest(){
+ if(rooms[current]?.members[0]!==id)return
+ const i=users.length
+ users.push({...account('Bạn '+(i+1),i),scores:null,tone:null})
+ invite(i)
+}
+function roomAction(action,i,confirmed=false){
+ const r=rooms[current]
+ if(!r||!users[i])return
+ const owner=r.members[0]===id,member=r.members.includes(i),pending=r.pending.includes(i)
+ const name=safe(users[i].name)
+ const choices={
+  transfer:[owner&&member&&i!==id,'Chuyển quyền cho '+name+'?','Bạn sẽ trở thành thành viên. Chủ phòng mới có thể quản lý thành viên và lời mời.'],
+  remove:[owner&&member&&i!==id,'Gỡ '+name+'?','Bạn cần gửi lời mời mới nếu muốn thêm lại thành viên này.'],
+  cancel:[owner&&pending,'Hủy mời '+name+'?','Bạn có thể mời lại bất cứ lúc nào.'],
+  decline:[pending&&i===id,'Từ chối lời mời?','Bạn sẽ cần được mời lại để tham gia.'],
+  leave:[!owner&&member&&i===id,'Rời phòng?','Bạn sẽ cần được mời lại để tham gia.'],
+  delete:[owner&&r.members.length===1,'Xóa phòng?','Mọi lời mời đang chờ cũng sẽ bị hủy. Không thể hoàn tác.']
+ }
+ const choice=choices[action]
+ if(!choice?.[0])return
+ if(!confirmed)return show('Phòng · '+safe(room),choice[1],note(choice[2]+' Hồ sơ và báo thức cá nhân vẫn được giữ nguyên.')+actions(button('Quay lại','go(0)'),primary('Xác nhận',`roomAction('${action}',${i},true)`)))
+ if(action==='delete')rooms.splice(current,1)
+ else if(action==='transfer')r.members=[i,...r.members.filter(j=>j!==i)]
+ else if(pending)r.pending=r.pending.filter(j=>j!==i)
+ else r.members=r.members.filter(j=>j!==i)
+ const next=['delete','leave','decline'].includes(action)?rooms.findIndex(v=>v.members.includes(id)):current
+ loadRoom(next)
+}
 function home(){
  const r=rooms[current],owner=r.members[0],admin=owner===id
- const list=users.map((v,i)=>!v.joined&&!admin?'':'<div class="member"><div class="avatar">'+v.name[0]+'</div><div><b>'+v.name+(i===id?' (bạn)':'')+'</b><small>'+(i===owner?'Chủ phòng':v.joined?'Thành viên':v.invited?'Đã mời':'Chưa tham gia')+'</small></div>'+(admin&&i!==owner?(v.joined||v.invited?button(v.joined?'Gỡ '+v.name:'Hủy mời','removeMember('+i+')'):button('Mời '+v.name,'invite('+i+')')):'')+'</div>').join('')
- show(r.members.length+' thành viên',safe(room),picker()+note('Âm của bạn · <b>'+hz(user())+'</b><br>Đổi phòng hoặc thay thành viên vẫn giữ nguyên hồ sơ.')+actions(primary('Báo thức của tôi','go(2)'),button('Xem hồ sơ','go(1)'))+'<div class="panel">'+list+'</div>'+(admin?button('+ Mời tài khoản mẫu mới','createGuest()'):button('Rời phòng','removeMember('+id+')')))
+ const row=(i,label,controls='')=>'<div class="member"><div class="avatar">'+safe(users[i].name[0])+'</div><div><b>'+safe(users[i].name)+(i===id?' (bạn)':'')+'</b><small>'+label+'</small></div>'+controls+'</div>'
+ const members=r.members.map(i=>row(i,i===owner?'Chủ phòng':'Thành viên',admin&&i!==id?button('Gỡ '+safe(users[i].name),`roomAction('remove',${i})`):'')).join('')
+ const incoming=r.pending.map(i=>row(i,'Đang chờ',button('Hủy mời',`roomAction('cancel',${i})`))).join('')
+ const available=users.map((v,i)=>!v.joined&&!v.invited?row(i,'Tài khoản mẫu',button('Mời '+safe(v.name),'invite('+i+')')):'').join('')
+ const manage=admin?'<details '+(r.members.length===1?'open':'')+'><summary>Mời thành viên · '+r.pending.length+' đang chờ</summary><p>Gửi lời mời, rồi chuyển tài khoản trên nền xanh đậm để trả lời.</p><div class="panel">'+incoming+available+'</div>'+button('+ Mời tài khoản mẫu mới','createGuest()')+'</details>':''
+ const exit=!admin?button('Rời phòng',`roomAction('leave',${id})`):r.members.length===1?button('Xóa phòng',`roomAction('delete',${id})`):
+ '<details><summary>Chuyển quyền chủ phòng</summary><p>Chọn người quản lý tiếp theo trước khi rời phòng.</p>'+r.members.slice(1).map(i=>button('Chuyển cho '+safe(users[i].name),`roomAction('transfer',${i})`)).join(' ')+'</details>'
+ const consent='<label><input type="checkbox" '+(user().share?'checked':'')+' onchange="user().share=this.checked;persist()"> Cho phép dùng kết quả của tôi để gợi ý âm cho các phòng đã tham gia</label>'
+ const shortcuts=consent+actions(primary('Báo thức của tôi','go(2)'),button('Xem hồ sơ','go(1)'))
+ show(r.members.length+' thành viên',safe(room),picker()+accountIntro()+shortcuts+'<div class="panel">'+members+'</div>'+manage+exit)
+}
+let test=null
+function endTest(){
+ if(test){clearTimeout(test.timer);test.ctx?.close().catch(()=>{});test=null}
 }
 function profile(){
- if(user().at)return show('Âm cá nhân','Bạn đã hẹn giờ',note('Hủy hẹn giờ trước khi đổi âm.')+primary('Xem báo thức','go(2)'))
- const scores=user().scores
- show('Hồ sơ cá nhân','Âm đã lưu · '+hz(user()),'<p>Kết quả nghe thử của '+user().name+' được dùng ở mọi phòng. Chọn một hàng nếu muốn đổi âm mặc định.</p>'+tones.map((f,j)=>button(f+' Hz <small>'+scores[j]+'/5 lượt'+(scores[j]===5?' · Gợi ý':'')+'</small><div class="meter"><div style="width:'+20*scores[j]+'%"></div></div>','saveTone('+j+')','choice')).join('')+note('Số lượt nghe là dữ liệu giả lập. Bấm một hàng để lưu âm. Nhiều người có thể chọn cùng tần số.'))
+ const u=user()
+ if(u.at)return show('Âm cá nhân','Bạn đã hẹn giờ',note('Hủy hẹn giờ trước khi đổi âm.')+primary('Xem báo thức','go(2)'))
+ const scores=u.scores
+ show('Hồ sơ cá nhân',u.tone?'Âm đã lưu · '+hz(u):'Cài đặt âm lần đầu',
+ (scores?'<p>'+(u.measured?'Kết quả tự ghi'+(u.measuredAt?' · '+new Date(u.measuredAt).toLocaleString('vi-VN'):'')+' · Gain 0,025 (không phải dB SPL)':'Hồ sơ mẫu')+' · Dùng lại ở mọi phòng. Chỉ chọn âm nghe thấy từ 4/5 lượt.</p>'+tones.map((f,j)=>'<button class="choice" '+(scores[j]<4?'disabled':'')+' onclick="saveTone('+j+')">'+f+' Hz <small>'+scores[j]+'/5 lượt'+(f===u.tone?' · Đang dùng':'')+'</small><div class="meter"><div style="width:'+20*scores[j]+'%"></div></div></button>').join(''):'')+
+ note('Tự thử một lần với loa ngoài ở âm lượng thấp. Có 22 lượt, gồm 2 lượt im lặng. Không thu mic. Dừng nếu khó chịu. Kết quả chỉ để chọn âm khi đang thức.')+
+ actions(primary(scores?'Đo lại':'Bắt đầu đo','startTest()'),u.tone?button('Đặt báo thức','go(2)'):''))
 }
-function saveTone(j){
- user().tone=tones[j]
+function startTest(){
+ releaseAudio()
+ if(user().at)return alarm()
+ show('Nghe thử','Lượt 1 / 22','<progress max="22" value="0"></progress><p id="question" role="status">Bấm phát rồi ghi nhận bạn có nghe thấy âm không.</p><div id="answer"></div>'+actions(button('Dừng ngay','go(1)')))
+ const order=[0,0,...tones.flatMap(hz=>Array(5).fill(hz))]
+ for(let i=21;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ test={order,scores:[0,0,0,0],n:0,falseHits:0}
+ $('#answer').innerHTML=primary('Phát lượt này','playTest()')
+}
+async function playTest(){
+ const t=test;if(!t||t.busy)return
+ t.busy=true;$('#answer').textContent='Đang thử…'
+ try{
+  const c=t.ctx??=new AudioContext()
+  await Promise.race([c.resume(),new Promise((_,reject)=>setTimeout(reject,2500))])
+  if(test!==t)return
+  if(c.state!=='running')throw Error()
+  const osc=c.createOscillator(),gain=c.createGain(),now=c.currentTime,f=t.order[t.n]
+  osc.frequency.value=f||800;gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(f?SonaCore.gain:0,now+.03)
+  gain.gain.setValueAtTime(f?SonaCore.gain:0,now+.42);gain.gain.linearRampToValueAtTime(0,now+.48)
+  osc.connect(gain).connect(c.destination);osc.start();osc.stop(now+.5)
+  t.timer=setTimeout(()=>{
+   if(test!==t)return
+   if(c.state!=='running')return testError()
+   t.ready=true;$('#answer').innerHTML=actions(primary('Có nghe','recordTest(true)'),button('Không nghe','recordTest(false)'))
+  },550)
+ }catch{if(t===test)testError()}
+}
+function testError(){show('Nghe thử','Không thể phát âm',note('Kiểm tra loa và quyền phát âm rồi thử lại. Hồ sơ cũ vẫn được giữ.')+button('Về hồ sơ','go(1)'))}
+function recordTest(heard){
+ const t=test;if(!t?.ready)return
+ t.ready=t.busy=false
+ const f=t.order[t.n++]
+ if(heard){if(f)t.scores[tones.indexOf(f)]++;else t.falseHits++}
+ $('progress').value=t.n
+ if(t.n<22){$('h1').textContent='Lượt '+(t.n+1)+' / 22';$('#answer').innerHTML=primary('Phát lượt này','playTest()');return}
+ if(t.falseHits===2||Math.max(...t.scores)<4)return show('Nghe thử','Chưa đủ dữ liệu tin cậy',note((t.falseHits===2?'Bạn đánh dấu nghe thấy ở cả hai lượt im lặng.':'Không âm nào đạt 4/5 lượt.')+' Hồ sơ cũ không thay đổi.')+actions(primary('Thử lại','startTest()'),button('Về hồ sơ','go(1)')))
+ const scores=t.scores
+ show('Kết quả','Chọn âm để lưu',note('Thao tác này thay kết quả cũ và tắt chia sẻ cho đến khi bạn bật lại.')+tones.map((f,j)=>scores[j]>=4?button(f+' Hz · '+scores[j]+'/5','saveTone('+j+',['+scores.join(',')+'])','choice'):'').join('')+button('Giữ nguyên hồ sơ','go(1)'))
+}
+function saveTone(j,scores=user().scores){
+ if(user().at||!(scores?.[j]>=4))return
+ if(scores!==user().scores){user().measured=true;user().measuredAt=Date.now();user().share=false}
+ user().scores=scores;user().tone=tones[j]
  if(trial?.owner===id)trial=null
- show('Âm cá nhân','Đã lưu '+hz(user()),'<p>Âm này gắn với tài khoản '+user().name+' và dùng được ở mọi phòng. Khi đổi loa, bạn có thể thử nhanh nếu cần.</p>'+actions(user().joined?primary('Đặt báo thức','go(2)'):'',button('Về phòng','go(0)')))
+ show('Âm cá nhân',(blocked?'Dùng tạm ':'Đã chọn ')+hz(user()),'<p>Dùng chung cho mọi phòng. Khi đổi loa, bạn có thể thử nhanh nếu cần.</p>'+actions(primary('Đặt báo thức','go(2)'),button('Về phòng','go(0)')))
 }
 function compareRoom(){
  const peers=users.filter(v=>v!==user()&&user().joined&&v.joined)
- if(!peers.length)return ''
- const cost=j=>peers.reduce((sum,v)=>sum+v.scores[j],0)
- const best=tones.map((_,i)=>i).filter(i=>user().scores[i]>=4).sort((i,j)=>cost(i)-cost(j)||user().scores[j]-user().scores[i])[0]
- const own=tones.indexOf(user().tone)
- return note('So với '+peers.length+' bạn trong phòng · Dữ liệu mẫu<br>'+(cost(best)<cost(own)?'Ở '+tones[best]+' Hz, tổng lượt nghe của các bạn là '+cost(best)+' thay vì '+cost(own)+'. '+user().name+' nghe được '+user().scores[best]+'/5 lượt. Âm đã lưu vẫn giữ nguyên.':'Đang dùng âm đã lưu. Hồ sơ các bạn chỉ giúp ước lượng mức làm phiền.'))
+ const result=SonaCore.recommend(user(),peers)
+ switch(result.status){
+ case 'solo':return ''
+ case 'private':return note('Gợi ý chỉ hiện khi có ít nhất 3 bạn cùng phòng và tất cả bạn cùng phòng đồng ý chia sẻ. Bạn vẫn dùng được âm riêng.')
+ case 'missing':return note('Có người chưa đo. Bạn vẫn đặt được âm riêng.')
+ case 'none':return note('Chưa có mẫu đạt 4/5. Hãy đo lại khi thuận tiện.')
+ }
+ return note('So với '+peers.length+' bạn · '+(peers.every(v=>v.measured)&&user().measured?'Tự ghi nhận':'Có dữ liệu mẫu')+'<br>'+(result.status==='suggest'?'Gợi ý '+result.tone+' Hz. Bạn có thể đổi trong hồ sơ.':'Giữ âm hiện tại.')+' Khác biệt loa và vị trí có thể làm kết quả thay đổi.')
 }
 function alarm(){
  const u=user()
- if(!u.tone)return show('Báo thức','Chưa có âm cá nhân',note('Hãy chọn âm trên máy này trước khi đặt giờ.')+primary('Tự nghe thử','go(1)'))
+ if(!u.at&&u.tone&&!SonaCore.eligible(u))return show('Báo thức','Chọn lại âm',note('Âm cũ chưa đạt 4/5 lượt. Chọn một âm đủ điều kiện hoặc thử lại.')+primary('Xem hồ sơ','go(1)'))
+ if(!tones.includes(u.tone))return show('Báo thức','Chưa có âm cá nhân',note('Hãy chọn âm trước khi đặt giờ.')+primary('Tự nghe thử','go(1)'))
  if(u.at){
- show('Báo thức','Còn lại','<div class="big" id="left"></div><p>Máy '+u.name+' · '+hz(u)+' · '+(u.fast?'Thử nhanh':u.time)+'</p>'+note('Giữ tab mở và máy thức. Bạn có thể đổi tài khoản để xem các máy khác.')+button('Hủy hẹn giờ','user().at=0;go(2)'))
- tick();return
+  const enabled=canSound(u)
+  show('Báo thức','Còn lại','<div class="big" id="left"></div><p>'+alarmDate(u.at)+' · '+u.alarmTone+' Hz</p>'+
+   note((enabled?'Đã bật âm cho lần này.':'Chỉ hiển thị trên màn hình. Hủy rồi hẹn lại nếu muốn bật âm.')+' Giữ tab mở và máy thức. Đổi tài khoản hoặc tải lại trang sẽ tắt âm.')+
+   button('Hủy hẹn giờ',"finishAlarm(user(),'Đã hủy')"))
+  tick();return
  }
- show('Báo thức','Hẹn giờ cho '+u.name,'<p>Máy '+u.name+' · '+hz(u)+'</p>'+compareRoom()+'<label>Giờ báo thức<input required type="time" value="'+u.time+'" onchange="if(this.value){user().time=this.value;nav()}"></label>'+note('Giờ đã qua sẽ được tính cho ngày mai. Giữ tab mở và máy thức. Chỉ máy '+u.name+' reo.')+actions(primary('Hẹn giờ','schedule(false)'),button('Thử sau 5 giây','schedule(true)'),button('Thử trong phòng','go(3)')))
+ show('Báo thức','Hẹn giờ cho '+u.name,
+  '<p>Máy '+u.name+' · '+hz(u)+'</p>'+(u.lastAlarm?note(safe(u.lastAlarm)):'')+compareRoom()+
+  '<label>Giờ báo thức<input id="alarmTime" required type="time" value="'+u.time+'" onchange="if(this.value){user().time=this.value;nav()}"></label>'+
+  '<p id="alarmHelp">Giờ đã qua sẽ chuyển sang ngày mai. Giữ máy thức và tab mở. Không dùng làm báo thức duy nhất.</p>'+
+  '<small>Trước khi thử loa, tháo tai nghe và giảm âm lượng.</small>'+
+  '<div class="actions">'+button('Thử loa 0,4 giây','previewAlarm()')+
+  '<label><input type="checkbox" disabled id="alarmSound"> Bật âm lần này</label></div>'+
+  '<div role="status" id="audioStatus">Mặc định chỉ hiển thị. Thử loa để mở tùy chọn bật âm.</div>'+
+  actions(primary('Hẹn giờ','schedule(false)'),button('Thử sau 5 giây','schedule(true)'),u.joined?button('Thử trong phòng','go(3)'):''))
+}
+let audioSession=null
+function alarmDate(at){
+ return new Date(at).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+}
+function releaseAudio(){
+ const s=audioSession
+ audioSession=null
+ if(!s)return
+ try{s.osc?.stop()}catch{}
+ try{s.ctx.close().catch(()=>{})}catch{}
+}
+function releaseOtherAlarms(){
+ if(audioSession&&audioSession.owner!==user())releaseAudio()
+}
+window.addEventListener('pagehide',releaseAudio)
+function downgradeAudio(s){
+ if(audioSession!==s)return
+ releaseAudio()
+ const box=$('#alarmSound')
+ if(box){
+  box.checked=false;box.disabled=true
+  $('#audioStatus').textContent='Âm bị gián đoạn. Thử loa lại để bật âm.'
+ }
+ if($('#alarmMode'))$('#alarmMode').textContent='Âm bị gián đoạn. Chỉ hiển thị trên màn hình.'
+ else if($('#left'))alarm()
+}
+function canSound(u){
+ return !!(audioSession?.owner===u&&audioSession.at===u.at&&audioSession.tone===u.alarmTone&&audioSession.ctx.state==='running')
+}
+// Each source has a finite stop time even if browser timers are throttled.
+function playPulses(s,seconds){
+ const ctx=s.ctx,osc=ctx.createOscillator(),vol=ctx.createGain(),start=ctx.currentTime
+ s.osc=osc
+ osc.frequency.value=s.tone
+ vol.gain.value=0
+ osc.connect(vol);vol.connect(ctx.destination)
+ for(let t=0;t+0.4<=seconds;t+=2){
+  vol.gain.setValueAtTime(0,start+t)
+  vol.gain.linearRampToValueAtTime(SonaCore.gain,start+t+0.025)
+  vol.gain.setValueAtTime(SonaCore.gain,start+t+0.34)
+  vol.gain.linearRampToValueAtTime(0,start+t+0.4)
+ }
+ osc.start(start);osc.stop(start+seconds)
+}
+async function previewAlarm(){
+ const status=$('#audioStatus'),box=$('#alarmSound')
+ releaseAudio()
+ box.disabled=true;box.checked=false
+ status.textContent='Đang kiểm tra đầu ra âm thanh…'
+ let s
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext
+  s=audioSession={owner:user(),tone:user().tone,ctx:new Audio()}
+  await Promise.race([s.ctx.resume(),new Promise((_,reject)=>setTimeout(reject,2000))])
+  if(audioSession!==s)return
+  if(!status.isConnected){releaseAudio();return}
+  if(s.ctx.state!=='running')throw Error()
+  s.ctx.onstatechange=()=>{if(s.ctx.state!=='running')downgradeAudio(s)}
+  playPulses(s,0.4)
+  s.osc.onended=()=>{if(!s.at&&!status.isConnected&&audioSession===s)releaseAudio()}
+  box.disabled=false
+  status.textContent='Nếu đã nghe thấy âm thử, tích “Bật âm lần này” trước khi hẹn.'
+ }catch{
+  if(s&&s!==audioSession)return
+  releaseAudio()
+  status.textContent='Không mở được loa. Kiểm tra quyền âm thanh hoặc tiếp tục với màn hình.'
+ }
 }
 function schedule(fast){
- if(!$('input').reportValidity())return
- const u=user(),d=new Date()
- d.setHours(...u.time.split(':').map(Number),0,0)
- if(+d<=Date.now())d.setDate(d.getDate()+1)
- u.fast=fast;u.at=fast?Date.now()+5000:+d;u.heard=false;go(2)
+ const input=$('#alarmTime'),u=user()
+ if(!input||!input.reportValidity()||u.at||!SonaCore.eligible(u))return
+ const at=SonaCore.nextAlarm(input.value,fast,Date.now())
+ if($('#alarmSound').checked){
+  const s=audioSession
+  if(s?.owner!==u||s.tone!==u.tone||s.ctx.state!=='running'){
+   $('#audioStatus').textContent='Loa chưa sẵn sàng. Thử loa lại hoặc bỏ chọn âm.'
+   return
+  }
+  s.at=at
+ }else releaseAudio()
+ u.time=input.value;u.fast=fast;u.at=at;u.alarmTone=u.tone;u.heard=false;u.lastAlarm=''
+ go(2)
 }
 function tick(){
- users.forEach((u,i)=>{if(u.at&&u.at<=Date.now()&&!u.heard){u.heard=true;nav();if(i===id)ring()}})
- if($('#left'))$('#left').textContent=new Date(Math.max(0,user().at-Date.now()+999)).toISOString().slice(11,19)
+ if(stale||users.some(u=>u.at&&u.at<=Date.now())&&checkChange())return
+ releaseOtherAlarms()
+ const now=Date.now()
+ users.forEach((u,i)=>{
+  const phase=SonaCore.phase(u.at,now)
+  if(phase==='idle'||phase==='waiting')return
+  if(phase==='expired'){finishAlarm(u,u.ringing?'Không phản hồi':'Đã lỡ giờ');return}
+  if(!u.ringing){
+   u.ringing=true
+   if(i===id)ring()
+   else nav()
+  }
+ })
+ const left=$('#left')
+ if(left){
+  const secs=Math.max(0,Math.ceil((user().at-now)/1000))
+  left.textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(v=>String(v).padStart(2,'0')).join(':')
+ }
+ if($('#alarmMode')&&!canSound(user()))$('#alarmMode').textContent='Chỉ hiển thị trên màn hình.'
 }
 function ring(){
- const u=user()
- show('Đang reo','Dậy thôi, '+u.name+'!','<div class="big">'+(u.fast?'Thử nhanh':u.time)+'</div><p>Máy '+u.name+' đang phát '+hz(u)+' (mô phỏng).</p>'+button('Đã nghe','stopAlarm()','primary ring'))
+ if(checkChange())return
+ const u=user(),remaining=(u.at+60000-Date.now())/1000
+ if(remaining<=0)return finishAlarm(u,'Đã lỡ giờ')
+ u.ringing=true
+ if(canSound(u)&&!audioSession.started){
+  try{
+   if(remaining<0.4)throw Error()
+   playPulses(audioSession,remaining)
+   audioSession.started=true
+  }catch{releaseAudio()}
+ }
+ show('Đến giờ','Dậy thôi, '+u.name+'!','<div class="big">'+(u.fast?'Thử nhanh':u.time)+'</div><p>'+u.alarmTone+' Hz · <span id="alarmMode">'+(canSound(u)?'Đã bật âm.':'Chỉ hiển thị trên màn hình.')+'</span> Tự dừng sau 60 giây tính từ giờ hẹn.</p>'+button('Đã nghe','stopAlarm()','primary ring')+actions(button('Dừng không xác nhận',"finishAlarm(user(),'Đã dừng')")))
 }
-function stopAlarm(){user().at=0;show('Đã nghe','Đã dừng báo thức',note('Các báo thức của thành viên khác vẫn giữ nguyên.')+primary('Về phòng','go(0)'))}
-function beginTrial(){trial={owner:id,replies:{}};go(3)} function checkRoom(){
+function finishAlarm(u,result){
+ if(!u.at)return
+ if(audioSession?.owner===u)releaseAudio()
+ u.lastAlarm=alarmDate(u.at)+' · '+u.alarmTone+' Hz · '+result
+ u.at=0;u.ringing=false;u.heard=result==='Đã nghe'
+ if(u===user())show(result,'Đã dừng báo thức',note(safe(u.lastAlarm))+actions(primary('Đặt giờ khác','go(2)'),button('Về phòng','go(0)')))
+ else nav()
+}
+function stopAlarm(){finishAlarm(user(),'Đã nghe')}
+function beginTrial(){if(!user().joined||!user().tone)return;trial={owner:id,replies:{}};go(3)} function checkRoom(){
  const u=user()
  const total=users.filter(v=>v.joined).length-1
  if(!total)return show('Thử trong phòng','Mời thêm một người',primary('Về phòng','go(0)'))
- if(!trial)return show('Tùy chọn','Cả phòng cùng thử','<p>Máy bạn phát âm đã lưu. Ba bạn còn lại phản hồi riêng trên máy của họ.</p>'+note('Kết quả chỉ phản ánh lúc đang thức với vị trí và âm lượng hiện tại.')+(u.tone?primary('Thử '+hz(u),'beginTrial()'):primary('Chọn âm','go(1)')))
+ if(!trial)return show('Tùy chọn','Cả phòng cùng thử','<p>Dùng âm đã lưu làm ví dụ. Các bạn còn lại phản hồi riêng. Đây là mô phỏng, không phát loa.</p>'+note('Kết quả chỉ phản ánh lúc đang thức với vị trí và âm lượng hiện tại.')+(u.tone?primary('Thử '+hz(u),'beginTrial()'):primary('Chọn âm','go(1)')))
  const o=users[trial.owner],r=trial.replies,answers=Object.values(r)
- if(id!==trial.owner)return show('Thử trong phòng','Bạn có nghe thấy âm từ máy '+o.name+'?',id in r?note('Đã gửi phản hồi cho '+o.name+'. Chuyển sang tài khoản khác để tiếp tục.'):actions(primary('Có nghe','respond(true)'),button('Không nghe','respond(false)')))
+ if(id!==trial.owner)return show('Thử trong phòng','Bạn có nghe thấy âm từ máy '+o.name+'?',id in r?note('Đã gửi phản hồi cho '+o.name+'. Chuyển sang tài khoản khác để tiếp tục.'):note('Người đặt thấy tổng số phản hồi và có thể suy ra câu trả lời của bạn trong nhóm nhỏ. Bạn có thể bỏ qua.')+actions(primary('Có nghe','respond(true)'),button('Không nghe','respond(false)')))
  show('Thử '+hz(o),answers.length+'/'+total+' phản hồi',note(answers.length<total?'Đổi sang từng tài khoản còn lại và mở “Thử trong phòng” để trả lời.':answers.some(Boolean)?answers.filter(Boolean).length+' bạn nghe thấy âm này. Bạn có thể thử âm khác.':'Không ai báo nghe thấy trong lần thử này. Kết quả lúc ngủ có thể khác.')+actions(primary('Kết thúc','trial=null;go(2)'),button('Đổi âm','trial=null;go(1)')))
 }
-function respond(v){trial.replies[id]=v;go(3)}
+function respond(v){if(!trial||!user().joined||id===trial.owner||id in trial.replies)return;trial.replies[id]=v;go(3)}
 setInterval(tick,250)
 boot()
 </script></html>
