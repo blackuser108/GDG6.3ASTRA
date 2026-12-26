@@ -3,11 +3,27 @@
 const $ = selector => document.querySelector(selector);
 const tones = [800, 1200, 1800, 2400];
 const toneNames = {800:'Trầm', 1200:'Trung trầm', 1800:'Trung thanh', 2400:'Thanh'};
+const alarmStyles = [
+  { id: 'standard', label: 'Bíp chuẩn', desc: 'Sóng sin đều đúng tần số f₀' },
+  { id: 'chime', label: 'Giọt nước', desc: '3 nhịp rơi êm quanh f₀ (±3%)' },
+  { id: 'swell', label: 'Sóng êm', desc: 'Âm thở tăng giảm mượt tại f₀' },
+  { id: 'double', label: 'Nhịp kép', desc: '2 nhịp ngắn rõ ràng tại f₀' }
+];
+const styleInfo = id => alarmStyles.find(s => s.id === id) || alarmStyles[0];
+const styleLabel = id => styleInfo(id).label;
+function loadAlarmStyle() {
+  try {
+    const saved = localStorage.getItem('sona-alarm-style');
+    if (alarmStyles.some(s => s.id === saved)) return saved;
+  } catch {}
+  return 'standard';
+}
+let alarmStyle = loadAlarmStyle();
 const view = $('#view'), dialog = $('#dialog'), notice = $('#notice');
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('sona-ui') : null;
 let state, page = 'alarm', roomId, once, checkedHz, enableSound = false;
 let offset = 0, time = '06:30', registering = false, busy = false, version = 0;
-let measuring, answerTimer, audio, source, ringing, audibleId, starting, stopTimer;
+let measuring, answerTimer, audio, activeNodes = [], ringing, audibleId, starting, stopTimer;
 let lastRead = 0, reading = false, needsRefresh = false, noticeTimer, dialogTrigger;
 const now = () => Date.now() + offset;
 const selected = () => state?.rooms.find(r => r.id === roomId);
@@ -181,11 +197,19 @@ async function mutate(op, payload, done, message) {
 }
 
 function stopAudio() {
-  if (source) {
-    try { source.stop(); } catch {}
-    try { source.disconnect(); } catch {}
-    source = null;
+  const t = audio?.currentTime;
+  for (const node of activeNodes) {
+    try {
+      if (typeof t === 'number') {
+        node.gain.gain.cancelScheduledValues(t);
+        node.gain.gain.setValueAtTime(0, t);
+      }
+    } catch {}
+    try { node.osc.stop(); } catch {}
+    try { node.osc.disconnect(); } catch {}
+    try { node.gain.disconnect(); } catch {}
   }
+  activeNodes = [];
 }
 async function prepareAudio() {
   try {
@@ -197,20 +221,71 @@ async function prepareAudio() {
     throw new Error('Không bật được loa. Kiểm tra quyền âm thanh rồi thử lại.');
   }
 }
+function scheduleNote(hz, offsetSec, durSec, peak = 0.025, attack = 0.02, release = 0.03) {
+  if (durSec <= 0.05) return;
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + offsetSec;
+  const a = Math.min(attack, durSec * 0.35);
+  const r = Math.min(release, durSec * 0.45);
+  osc.frequency.value = hz;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(peak, t + a);
+  gain.gain.setValueAtTime(peak, t + durSec - r);
+  gain.gain.linearRampToValueAtTime(0, t + durSec);
+  osc.connect(gain).connect(audio.destination);
+  const entry = { osc, gain };
+  activeNodes.push(entry);
+  osc.onended = () => {
+    activeNodes = activeNodes.filter(n => n !== entry);
+    try { osc.disconnect(); } catch {}
+    try { gain.disconnect(); } catch {}
+  };
+  osc.start(t);
+  osc.stop(t + durSec);
+}
 function pulse(hz, duration = 0.5) {
   stopAudio();
   if (!hz) return;
   if (audio?.state !== 'running') throw new Error('Âm thanh bị chặn. Hãy thử loa lại.');
-  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
-  osc.frequency.value = hz;
-  gain.gain.setValueAtTime(0,t);
-  gain.gain.linearRampToValueAtTime(0.025,t+0.025);
-  gain.gain.setValueAtTime(0.025,t+duration-0.035);
-  gain.gain.linearRampToValueAtTime(0,t+duration);
-  osc.connect(gain).connect(audio.destination);
-  source = osc;
-  osc.start();
-  osc.stop(t+duration);
+  scheduleNote(hz, 0, duration, 0.025, 0.025, 0.035);
+}
+function playAlarm(hz, style = alarmStyle, maxDuration = 1.15) {
+  stopAudio();
+  if (!hz) return;
+  if (audio?.state !== 'running') throw new Error('Âm thanh bị chặn. Hãy thử loa lại.');
+  const cap = Math.max(0.08, maxDuration);
+  if (style === 'double') {
+    scheduleNote(hz, 0, Math.min(0.22, cap), 0.025, 0.015, 0.025);
+    if (cap > 0.38) scheduleNote(hz, 0.32, Math.min(0.22, cap - 0.32), 0.025, 0.015, 0.025);
+    return;
+  }
+  if (style === 'chime') {
+    scheduleNote(hz, 0, Math.min(0.26, cap), 0.025, 0.012, 0.18);
+    if (cap > 0.30) scheduleNote(Math.round(hz * 1.03), 0.24, Math.min(0.26, cap - 0.24), 0.022, 0.012, 0.18);
+    if (cap > 0.56) scheduleNote(hz, 0.48, Math.min(0.32, cap - 0.48), 0.025, 0.015, 0.22);
+    return;
+  }
+  if (style === 'swell') {
+    const dur = Math.min(1.1, cap);
+    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.025, t + dur * 0.30);
+    gain.gain.linearRampToValueAtTime(0.010, t + dur * 0.55);
+    gain.gain.linearRampToValueAtTime(0.025, t + dur * 0.76);
+    gain.gain.linearRampToValueAtTime(0, t + dur);
+    osc.connect(gain).connect(audio.destination);
+    const entry = { osc, gain };
+    activeNodes.push(entry);
+    osc.onended = () => {
+      activeNodes = activeNodes.filter(n => n !== entry);
+      try { osc.disconnect(); } catch {}
+      try { gain.disconnect(); } catch {}
+    };
+    osc.start(t);
+    osc.stop(t + dur);
+    return;
+  }
+  scheduleNote(hz, 0, Math.min(0.55, cap), 0.025, 0.025, 0.035);
 }
 function resetSpeaker() {
   checkedHz = null;
@@ -444,7 +519,7 @@ function alarmView() {
           box('',
             el('div', {class:'alarm-head-kicker'}, a.local ? 'Đã hẹn trên phiên này' : 'Đã hẹn ở phiên khác'),
             el('h2', {}, 'Đang canh báo thức'),
-            el('div', {class:'alarm-head-meta'}, dueLabel(a.due) + ' · ' + a.hz + ' Hz')),
+            el('div', {class:'alarm-head-meta'}, dueLabel(a.due) + ' · ' + a.hz + ' Hz · ' + styleLabel(alarmStyle))),
           soniSleepy()),
         box('armed-body',
           box('giant-clock-card',
@@ -461,6 +536,13 @@ function alarmView() {
     spread(text('Giờ báo thức','eyebrow'), el('span',{class:'badge',id:'day'},dueLabel(nextDue()))),
     el('input',{type:'time',id:'time',class:'time',value:time,'aria-label':'Giờ báo thức',required:true}),
     spread(title(currentTone() + ' Hz'), button('speaker','Thử loa')),
+    box('style-section',
+      box('style-head', el('span',{},'Kiểu chuông theo tần số cá nhân'), el('small',{},styleLabel(alarmStyle))),
+      box('style-grid', alarmStyles.map(s =>
+        button('alarm-style', s.label, 'style-chip' + (alarmStyle === s.id ? ' is-selected' : ''), {
+          'data-value': s.id, 'aria-pressed': String(alarmStyle === s.id)
+        }))),
+      el('p',{class:'hint'}, styleInfo(alarmStyle).desc + ' · Khóa phổ quanh ' + currentTone() + ' Hz.')),
     el('label',{},el('input',{id:'sound',type:'checkbox',checked:enableSound,disabled:checkedHz!==currentTone()}),' Bật âm lần này'),
     el('p',{id:'soundHint',class:'hint'},soundHint()),
     button('arm','Đặt báo thức','primary auth-submit wide'),
@@ -529,7 +611,7 @@ function roomForm(create) {
 function ringView() {
   const a = state.alarm;
   const r = selected();
-  const meta = a.hz + ' Hz · ' + (audibleId === a.id ? 'Đã bật âm' : 'Chỉ hiện trên màn hình') + (r ? ' · ' + r.title : '');
+  const meta = a.hz + ' Hz · ' + styleLabel(alarmStyle) + ' · ' + (audibleId === a.id ? 'Đã bật âm' : 'Chỉ hiện trên màn hình') + (r ? ' · ' + r.title : '');
   return box('ring-shell',
     box('alarm-head-ring',
       box('',
@@ -618,14 +700,15 @@ async function beginAlarm(a) {
       return;
     }
     if (audibleId === a.id && deadline-now() > 70) {
-      try { pulse(a.hz, Math.min(0.55,(deadline-now())/1000)); }
+      try { playAlarm(a.hz, alarmStyle, Math.min(1.15,(deadline-now())/1000)); }
       catch {
         ringing = null;
         mutate('blocked',{alarm:a.id},() => notify('Trình duyệt đã chặn âm thanh.','error'));
         return;
       }
     }
-    stopTimer = setTimeout(ring,Math.max(1,Math.min(1400,deadline-now())));
+    const stepMs = (alarmStyle === 'swell' || alarmStyle === 'chime') ? 1600 : 1400;
+    stopTimer = setTimeout(ring,Math.max(1,Math.min(stepMs,deadline-now())));
   };
   ring();
 }
@@ -713,13 +796,19 @@ async function handle(b) {
         return notify('Gợi ý đã thay đổi. Hãy kiểm tra lại.', 'error');
       }
       return mutate('preference',{hz:Number(value)},() => { once=null; },'Đã lưu âm mặc định.');
+    case 'alarm-style':
+      if (!alarmStyles.some(s => s.id === value)) return;
+      alarmStyle = value;
+      try { localStorage.setItem('sona-alarm-style', value); } catch {}
+      resetSpeaker();
+      return render();
     case 'speaker':
       await prepareAudio();
-      try { pulse(currentTone()); }
+      try { playAlarm(currentTone(), alarmStyle, 1.15); }
       catch (err) { resetSpeaker(); throw err; }
       checkedHz = currentTone();
       $('#sound').disabled = false;
-      return notify('Nếu nghe rõ, bạn có thể bật âm cho lần hẹn này.');
+      return notify('Đã thử kiểu “' + styleLabel(alarmStyle) + '” ở ' + currentTone() + ' Hz. Nếu nghe rõ, bạn có thể bật âm cho lần hẹn này.');
     case 'arm': case 'fast': return arm(action==='fast');
     case 'select-room': roomId = id; once = null; resetSpeaker(); return render();
     case 'invites': return invitesModal();
