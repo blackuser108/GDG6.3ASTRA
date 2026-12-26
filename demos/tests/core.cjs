@@ -1,0 +1,38 @@
+const assert = require('node:assert/strict')
+const {tones, recommend, phase, nextAlarm, validState} = require('../sona-core.js')
+const now = +new Date(2026, 1, 3, 23, 59, 30)
+const owner = {name:'An', time:'05:30', tone:800, scores:[5,4,3,2]}
+const peers = Array.from({length:3},()=>({share:true,scores:[5,1,0,0]}))
+const state = {id:0,current:0,users:[owner],rooms:[{name:'402',members:[0],pending:[]}]}
+assert.ok(validState(state,now))
+for (const bad of [null,{}, {...state,id:2}, {...state,current:2}, {...state,rooms:[null]},
+ {...state,rooms:[{...state.rooms[0],pending:[0]}]}, {...state,rooms:[{...state.rooms[0],members:[]}]}])
+ assert.equal(validState(bad,now),false)
+for (const bad of [{name:'<img>'},{share:'false'},{time:'25:00'},{at:now,alarmTone:1200},
+ {at:-1},{tone:1000},{scores:[6,1,0,0]},{scores:[1,2]},{scores:null}])
+ assert.equal(validState({...state,users:[{...owner,...bad}]},now),false)
+assert.deepEqual(recommend(owner,peers),{status:'suggest',tone:1200})
+assert.deepEqual(recommend(owner,peers.slice(0,2)),{status:'private'})
+assert.deepEqual(recommend(owner,[...peers,{share:false}]),{status:'private'})
+assert.deepEqual(recommend(owner,[...peers,{share:true}]),{status:'missing'})
+assert.equal(recommend(owner,[]).status,'solo')
+const tied=peers.map(()=>({share:true,scores:[1,1,1,1]}))
+assert.equal(recommend({...owner,scores:[4,5,0,0]},tied).tone,1200)
+assert.equal(recommend({...owner,tone:1200,scores:[5,5,0,0]},tied).tone,1200)
+for(let n=0;n<1296;n++){
+ const scores=tones.map((_,i)=>Math.floor(n/6**i)%6)
+ const result=recommend({...owner,scores},peers)
+ if(Math.max(...scores)<4)assert.equal(result.status,'none')
+ else assert.ok(scores[tones.indexOf(result.tone)]>=4)
+}
+assert.equal(nextAlarm('23:59',false,now),+new Date(2026,1,4,23,59))
+assert.equal(nextAlarm('00:00',false,now),now+30000)
+assert.equal(nextAlarm('06:00',true,now),now+5000)
+assert.throws(()=>nextAlarm('24:60',false,now),RangeError)
+assert.equal(phase(0,now),'idle')
+assert.equal(phase(now+1,now),'waiting')
+assert.equal(phase(now,now),'ring')
+assert.equal(phase(now-59999,now),'ring')
+assert.equal(phase(now-60000,now),'expired')
+console.log('PASS core: schema, consent, tie breaks, 1296 profiles, rollover and phase boundaries')
+assert.equal(require('../sona-core.js').eligible({...owner,scores:[0,5,3,0]}),false)
