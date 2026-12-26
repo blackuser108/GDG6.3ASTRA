@@ -34,7 +34,7 @@
 
 ### Hai bản chạy trong repository
 
-1. **Ứng dụng Node cục bộ (`sona/`):** máy chủ HTTP cục bộ tại `http://127.0.0.1:4317` lưu dữ liệu trong `sona.sqlite` bằng `node:sqlite`, dùng **phiên đăng nhập cookie thật** (`HttpOnly`, `SameSite=Strict`, mật khẩu băm `scrypt`), tách biệt hoàn toàn với chế độ đổi tài khoản mô phỏng của bản HTML tĩnh. *(Lưu ý: tệp giao diện web của `sona/` được hợp nhất từ nhánh tích hợp; xem trạng thái chi tiết tại [docs/qa/qa-report.md](docs/qa/qa-report.md).)*
+1. **Ứng dụng Node cục bộ (`sona/`):** máy chủ HTTP cục bộ tại `http://127.0.0.1:4317` lưu dữ liệu trong `sona.sqlite` bằng `node:sqlite`, dùng **phiên đăng nhập cookie thật** (`HttpOnly`, `SameSite=Strict`, mật khẩu băm `scrypt`), tách biệt hoàn toàn với chế độ đổi tài khoản mô phỏng của bản HTML tĩnh. *(Đã hợp nhất đầy đủ Bộ A + Bộ B + Bộ C trên `main`; xem báo cáo xác minh tại [docs/qa/qa-report.md](docs/qa/qa-report.md).)*
 2. **Bản demo HTML tĩnh dự phòng (`demos/`):** đóng gói sẵn trong ZIP để mở trực tiếp trên Chrome không cần cài đặt; các tài khoản ở thanh xanh là **tài khoản mô phỏng** lưu bằng `localStorage` trên cùng trình duyệt, không có xác thực máy chủ hay đồng bộ đa máy.
 
 ### Quy tắc cốt lõi của Sona V3
@@ -108,7 +108,7 @@ node tests/tabs.cjs
 **Bộ kiểm thử QA cho ứng dụng Node V3** (chạy từ thư mục gốc; `e2e.cjs` yêu cầu bản ráp đủ A+B+C và Playwright cài ngoài repo):
 
 ```bash
-node --test sona/tests/evidence/contract.test.mjs
+node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs
 node sona/tests/e2e.cjs
 ```
 

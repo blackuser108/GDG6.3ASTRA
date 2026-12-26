@@ -107,8 +107,8 @@ Báo cáo này tách biệt rõ bằng chứng kiểm thử tự động của *
 | 2 | **Không rơi vào trạng thái không dừng được** | **PASS** (tắt tiếng) | **PASS trên kiểm thử tự động tắt tiếng** (`contract.test.mjs` 17/17 + E2E chặng 5–6) | Còn thiếu kiểm tra loa vật lý (`CHƯA ĐO`) |
 | 3 | **Không mất hồ sơ** | **PASS** | **PASS trên kiểm thử tự động** (`contract.test.mjs` 17/17 + E2E chặng 2) | Giữ nguyên hồ sơ cũ khi hủy đo, `2/2` lượt im lặng hoặc đổi phòng |
 | 4 | **Không lộ điểm bạn cùng phòng** | **PASS** (ngưỡng `≥ 3` bạn) | **PASS trên kiểm thử tự động** (`contract.test.mjs` 17/17 + E2E chặng 3) | Đã khớp ngưỡng `≥ 3` bạn khi ghép Bộ B `fde0e01` |
-| 5 | **Không có lỗi console / runtime E2E** | **PASS** (`0 pageerror`) | **FAIL (mã thoát `1`)** | 0 `pageerror`, nhưng có 6 `console.error` do `404 /favicon.ico` — chờ A/B sửa |
-| 6 | **Clone sạch chạy được trên `main`** | **PASS** (`node demos/tests/core.cjs`) | **CHƯA KIỂM TRÊN `main`** | Chờ người tích hợp hợp nhất A + B + C vào `main` và chạy lại từ bản clone mới |
+| 5 | **Không có lỗi console / runtime E2E** | **PASS** (`0 pageerror`) | **PASS (mã thoát `0`)** | Đã xử lý `GET /favicon.ico` → `204` trên `sona/server.mjs`; 8/8 chặng PASS, `0 pageerror`, `0 console.error` |
+| 6 | **Clone sạch chạy được trên `main`** | **PASS** (`node demos/tests/core.cjs`) | **PASS trên nhánh tích hợp `main`** | Đã hợp nhất B (`2902fe1`) + A (`db1a97d`) + C (`d7ce52d`) trên nền `d343ded` và chạy lại toàn bộ bộ test tự động |
 
 ### Bằng chứng thực địa và an toàn (không dùng fixture thay thế)
 
@@ -126,3 +126,19 @@ Báo cáo này tách biệt rõ bằng chứng kiểm thử tự động của *
 - Khi xây dựng bộ ca biên cho `sona/tests/evidence/`, công cụ CLI `claude -p` cục bộ báo chưa đăng nhập (`Not logged in`, mã thoát `1`), do đó **toàn bộ ca biên và bảng đáp án trong `sona/tests/evidence/` đều được thiết kế và tính tay trực tiếp**.
 - Không gửi bất kỳ dữ liệu người thật hay thông tin cá nhân nào vào công cụ AI.
 - Không gắn LLM hay mô hình AI vào trong sản phẩm Sona.
+
+---
+
+## 7. Xác minh sau hợp nhất A + B + C (26/12/2026 · Node v24.24.0)
+
+- **Các mốc đã hợp nhất trên nền `main` (`d343ded`):**
+  - Bộ B (`feat/sona-api`): `2902fe1` (hardened `recommendRoom`, `arm`, `logout` clear cookie + 8/8 test).
+  - Bộ A (`feat/sona-ui`): `db1a97d` (đồng bộ đủ 5 trạng thái `recommendationStatus`, hiển thị `endedAt`, nút `clear-once`, khôi phục focus `<dialog>`, giữ câu chữ khớp E2E).
+  - Bộ C (`feat/sona-evidence`): `d7ce52d` (17/17 contract test, 8 chặng E2E Playwright, biểu mẫu trắng, README 9 mục).
+  - Vá tích hợp Gate 5: `sona/server.mjs` trả `204 No Content` cho `GET /favicon.ico` (giữ nguyên CSP `default-src 'self'`).
+- **Kết quả kiểm chứng thật trên bản hợp nhất:**
+  - `node --check sona/server.mjs sona/domain.mjs sona/app.js`: **PASS** (exit 0).
+  - `node --test sona/tests/domain.test.mjs sona/tests/api.test.mjs sona/tests/evidence/contract.test.mjs`: **25/25 PASS, 0 FAIL** (exit 0).
+  - `node sona/tests/e2e.cjs` (Chrome thật `--mute-audio`, 4 context độc lập, `:memory:` SQLite, `390×844` & `1366×768`): **8/8 PASS, 0 pageerror, 0 console.error** (exit 0).
+  - `demos/tests/{core,profile,rooms,alarm,tabs}.cjs`: **5/5 PASS** (exit 0).
+- **Chưa kiểm chứng tự động:** âm thanh loa vật lý, khảo sát sinh viên (0/10), đo đối chứng 5+5 người thật và hiệu quả đánh thức khi ngủ (giữ nguyên trạng thái `CHƯA ĐO`).

@@ -320,6 +320,10 @@ export function create(path = 'sona.sqlite', clock = Date.now) {
         res.setHeader('Content-Type', type + '; charset=utf-8')
         return res.end(read(file))
       }
+      if (req.method === 'GET' && req.url === '/favicon.ico') {
+        res.statusCode = 204
+        return res.end()
+      }
       check(req.method === 'POST' && req.url === '/api', 'Đường dẫn không hợp lệ.', 404)
       check(req.headers.origin === 'http://' + host, 'Origin không hợp lệ.', 403)
       const contentType = req.headers['content-type']?.split(';')[0].trim().toLowerCase()
