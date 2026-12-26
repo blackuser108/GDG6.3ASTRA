@@ -64,6 +64,6 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA. Bản đầu đo th
 ## Thư viện, template và AI
 
 - Thư viện: React, React DOM, Vite, @vitejs/plugin-react, Tailwind CSS, @tailwindcss/vite. Phiên bản ghi trong `package.json`.
-- Không dùng template. Màu, bố cục và mặt đồng hồ lấy từ `demos/sona-profile.html` của nhóm. Hai lượt im lặng theo bản demo của Long.
+- Không dùng template có sẵn. Chép từ `demos/sona-profile.html` của nhóm: hình logo, CSS mặt đồng hồ, bảng màu. Bố cục cũng theo demo đó. Lấy ý tưởng, không chép code: hai lượt im lặng.
 - Claude Code (Claude Opus 5.6) viết code, test và tài liệu này, rồi tự kiểm tra trong trình duyệt. Nhóm quyết định phạm vi, luật và nghiệm thu.
 - Không có AI trong sản phẩm.

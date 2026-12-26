@@ -21,6 +21,10 @@ Cập nhật 26/12/2026. Trạng thái: code xong, chờ QA.
 - `src/audio/ticker.worker.js`: đồng hồ không bị trình duyệt làm chậm khi tab ẩn.
 - `src/ui/useAlarms.js`, `src/ui/Alarm.jsx`: theo dõi giờ và giao diện.
 
+## Theo luật báo thức của bản demo
+
+Lấy luật, không chép code: tự dừng sau 60 giây, quá 60 giây thì tính là lỡ, tải lại vẫn giữ lịch và yêu cầu bật lại âm, chuông bị tắt ở tab khác thì tab này cũng dừng.
+
 ## Dữ liệu
 
 - `users[id].alarm`: giờ đã đặt. `users[id].quickTest`: lần thử 5 giây.
