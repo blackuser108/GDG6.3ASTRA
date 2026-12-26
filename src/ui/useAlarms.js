@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { alarmPhase } from '../logic/alarm.js'
+import { alarmPhase, ringGain } from '../logic/alarm.js'
 import { openOutput } from '../audio/player.js'
 import { createAlarmPlayer } from '../audio/alarm-player.js'
 import { cancelAlarm, markRinging, stopAlarm } from '../data/store.js'
@@ -117,8 +117,10 @@ export function useAlarms(store, commit) {
     dismissNotice: (id) => setNotices((list) => list.filter((n) => n.id !== id)),
     cancel: (alarm) => commit((s) => cancelAlarm(s, alarm.user.id, alarm.kind)),
     heard(alarm) {
-      const stoppedGain = player.current?.stop(alarm.id) ?? null
-      finish(alarm, 'heard', { stoppedAt: Date.now(), stoppedGain })
+      const stoppedAt = Date.now()
+      // Chuông đang phát ở tab khác thì tính mức theo thời gian đã reo. Chưa phát được âm thì để trống.
+      const elsewhere = alarm.rangAt ? ringGain(alarm.startGain, (stoppedAt - alarm.rangAt) / 1000) : null
+      finish(alarm, 'heard', { stoppedAt, stoppedGain: player.current?.stop(alarm.id) ?? elsewhere })
     },
   }
 }
