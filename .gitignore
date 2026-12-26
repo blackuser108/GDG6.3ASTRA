@@ -1,0 +1,11 @@
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*-wal
+*-shm
+.env
+.env.*
+*.tmp
+*.log
+node_modules/
