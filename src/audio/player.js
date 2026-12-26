@@ -9,8 +9,9 @@ const STOP_FADE_SECONDS = 0.015
 // Mức phát 1–10. Cùng một mức thì cả bốn mẫu có cùng độ lớn tín hiệu.
 export const MAX_LEVEL = 10
 export const DEFAULT_LEVEL = 4
-const MAX_GAIN = 0.2
+const MAX_GAIN = 0.15
 export const gainForLevel = (level) => MAX_GAIN * 10 ** ((level - MAX_LEVEL) / 5)
+export const levelForGain = (gain) => Math.round(MAX_LEVEL + 5 * Math.log10(gain / MAX_GAIN))
 
 // To dần và nhỏ dần theo đường cong mượt ở hai đầu để không có tiếng lách tách.
 const fadeCurve = (gain, rising) =>
