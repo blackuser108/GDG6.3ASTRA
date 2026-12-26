@@ -18,4 +18,19 @@ Sona giúp người ở chung phòng chọn báo thức cá nhân. **V3 là bả
 
 Các bản này mô phỏng giao diện bằng dữ liệu mẫu. Chưa phát âm, đo thực tế, đăng nhập hay đồng bộ thiết bị. V3 lưu hồ sơ trong trình duyệt hiện tại. Kết quả nghe khi thức không đảm bảo người khác sẽ ngủ tiếp.
 
+## Chạy ứng dụng
+
+Ứng dụng phát âm thật, khác với các demo ở trên. Cần Node.js từ 22.12 và Chrome.
+
+```
+git clone https://github.com/blackuser108/GDG6.3ASTRA.git
+cd GDG6.3ASTRA
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173, tạo hồ sơ rồi chọn **Tự nghe thử**. Hồ sơ lưu trong trình duyệt, theo đúng địa chỉ này. Nếu cổng 5173 đang bận, hãy tắt chương trình đang dùng cổng đó rồi chạy lại.
+
+Chạy kiểm thử: `npm test`. Tạo bản build: `npm run build`.
+
 [Ghi chú chung về demo](.shared-memory/README.md)
