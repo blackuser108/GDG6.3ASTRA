@@ -24,8 +24,11 @@ Cập nhật: 26/12/2026. Phần của Sơn trong Phase 1D (mức phát), chưa 
 - Chưa có ca cho việc giữ hồ sơ cũ, chuông to dần và câu báo lý do.
 - Chưa có số đo thật.
 
-## Cần xác nhận
-- Hồ sơ phải lưu mức phát thật, vì M1 đến M4 của mỗi người nằm quanh mức vừa đủ nghe riêng. So hai người theo tên mức sẽ sai (ca R11).
+## Đã chốt
+- Hồ sơ lưu mức phát thật, và so các bạn trong phòng bằng mức phát thật, không bằng tên M1 đến M4 (ca R11).
+
+## Giới hạn
+- Phòng có đúng 3 bạn: con số 0 hoặc 3 vẫn cho biết mức của từng người cao hay thấp hơn mình. Chưa đổi luật.
 - `docs/T-003-data-schema.md` và `sona/domain.mjs` trên `main` vẫn theo bản tần số, nên chưa nối được với bộ ca này.
 
 ## AI Usage
