@@ -6,7 +6,7 @@ const Logo = () => (
   </svg>
 )
 
-export default function Sidebar({ users, activeId, dial, caption, locked, onSwitch, onAdd }) {
+export default function Sidebar({ users, activeId, dial, caption, badges, locked, onSwitch, onAdd }) {
   const [adding, setAdding] = useState(false)
   return (
     <aside className="flex flex-col items-center justify-between gap-4 bg-navy px-[5%] py-4 text-white lg:sticky lg:top-0 lg:h-screen lg:px-[4vw] lg:py-[5vh]">
@@ -35,7 +35,7 @@ export default function Sidebar({ users, activeId, dial, caption, locked, onSwit
               className="truncate rounded-xl px-2 py-2.5 text-left text-sm font-semibold text-sky enabled:hover:bg-navy-2 enabled:hover:text-mint disabled:cursor-not-allowed disabled:opacity-60 aria-[current]:bg-navy-2 aria-[current]:text-mint"
             >
               <span className="mr-2 text-xs opacity-85">{String(i + 1).padStart(2, '0')}</span>
-              {user.displayLabel}
+              {user.displayLabel}{badges[user.id] && ` · ${badges[user.id]}`}
             </button>
           ))}
           {users.length > 0 && !adding && (

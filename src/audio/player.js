@@ -1,17 +1,18 @@
 // Phát âm bằng Web Audio API. Phải gọi openOutput() trong một cú bấm của người dùng,
 // nếu không trình duyệt sẽ chặn âm.
 
+import { CEILING_GAIN } from '../logic/alarm.js'
+
 export const TONE_SECONDS = 1
 export const TURN_SECONDS = 5
 const FADE_SECONDS = 0.02
-const STOP_FADE_SECONDS = 0.015
+export const STOP_FADE_SECONDS = 0.015
 
 // Mức phát 1–10. Cùng một mức thì cả bốn mẫu có cùng độ lớn tín hiệu.
 export const MAX_LEVEL = 10
 export const DEFAULT_LEVEL = 4
-const MAX_GAIN = 0.15
-export const gainForLevel = (level) => MAX_GAIN * 10 ** ((level - MAX_LEVEL) / 5)
-export const levelForGain = (gain) => Math.round(MAX_LEVEL + 5 * Math.log10(gain / MAX_GAIN))
+export const gainForLevel = (level) => CEILING_GAIN * 10 ** ((level - MAX_LEVEL) / 5)
+export const levelForGain = (gain) => Math.round(MAX_LEVEL + 5 * Math.log10(gain / CEILING_GAIN))
 
 // To dần và nhỏ dần theo đường cong mượt ở hai đầu để không có tiếng lách tách.
 const fadeCurve = (gain, rising) =>

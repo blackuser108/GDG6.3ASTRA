@@ -35,14 +35,19 @@ const isProfile = (p) =>
   isMap(p.scores) &&
   FREQUENCIES.every((hz) => Number.isInteger(p.scores[hz]))
 
+const isAlarm = (a) =>
+  isMap(a) &&
+  (a.status === 'idle' || (Number.isFinite(a.triggerAtMs) && a.soundToneHz > 0 && a.startGain > 0))
+
 // Đủ những gì giao diện cần đọc. Thiếu một phần thì coi là hỏng, để ứng dụng không sập giữa chừng.
 const isValidStore = (store) =>
   isMap(store) &&
   store.schemaVersion === SCHEMA_VERSION &&
   isMap(store.users) &&
   Array.isArray(store.calibrationSessions) &&
+  Array.isArray(store.alarmLogs) &&
   Object.entries(store.users).every(
-    ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && (u.profile === null || isProfile(u.profile)),
+    ([id, u]) => isMap(u) && u.id === id && typeof u.displayLabel === 'string' && isAlarm(u.alarm) && /^([01]\d|2[0-3]):[0-5]\d$/.test(u.alarm.timeHHMM) && isAlarm(u.quickTest) && (u.profile === null || isProfile(u.profile)),
   )
 
 // Báo lỗi (throw) khi trình duyệt chặn lưu trữ, để giao diện nói cho người dùng biết.
@@ -64,6 +69,10 @@ export function saveStore(store, storage = window.localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify({ ...store, updatedAt: new Date().toISOString() }))
 }
 
+// Một lần hẹn. Âm và mức bắt đầu được chép lại lúc hẹn, nên sửa hồ sơ sau đó không làm đổi chuông đã hẹn.
+// rangAt: lúc âm thật sự bắt đầu phát, null nếu chưa phát được.
+const idle = { status: 'idle', triggerAtMs: null, soundToneHz: null, startGain: null, rangAt: null }
+
 const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 
 export function addUser(store, displayLabel) {
@@ -72,7 +81,8 @@ export function addUser(store, displayLabel) {
     id,
     displayLabel: displayLabel.trim(),
     profile: null,
-    alarm: { timeHHMM: '07:00', soundToneHz: null, isFastDemo: false, triggerAtMs: null, status: 'idle' },
+    alarm: { timeHHMM: '07:00', ...idle },
+    quickTest: { ...idle },
   }
   return { ...store, activeUserId: id, users: { ...store.users, [id]: user } }
 }
@@ -116,4 +126,54 @@ export function addCalibrationSession(store, userId, { trials, heardTurns, count
     counts,
   }
   return { ...store, calibrationSessions: [...store.calibrationSessions, session] }
+}
+
+// kind: 'alarm' là giờ đã đặt, 'quickTest' là "Thử sau 5 giây". Hai loại lưu riêng nên không ghi đè nhau.
+const updateAlarm = (store, userId, kind, change) => {
+  const user = store.users[userId]
+  return { ...store, users: { ...store.users, [userId]: { ...user, [kind]: { ...user[kind], ...change } } } }
+}
+
+const armed = ({ profile }, triggerAtMs) => ({
+  status: 'armed',
+  triggerAtMs,
+  soundToneHz: profile.defaultToneHz,
+  startGain: profile.gain,
+  rangAt: null,
+})
+
+export const scheduleAlarm = (store, userId, { timeHHMM, triggerAtMs }) =>
+  updateAlarm(store, userId, 'alarm', { timeHHMM, ...armed(store.users[userId], triggerAtMs) })
+
+export const scheduleQuickTest = (store, userId, triggerAtMs) =>
+  updateAlarm(store, userId, 'quickTest', armed(store.users[userId], triggerAtMs))
+
+export const cancelAlarm = (store, userId, kind) => updateAlarm(store, userId, kind, idle)
+
+export const markRinging = (store, userId, kind, rangAt) => {
+  const alarm = store.users[userId][kind]
+  return alarm.status === 'armed' ? updateAlarm(store, userId, kind, { status: 'ringing', rangAt }) : store
+}
+
+// Kết thúc một lần reo và ghi phản hồi. status: 'heard' | 'no_response' | 'missed' (tới giờ mà chưa phát được âm).
+// Chỉ ghi khi đúng lần hẹn đó còn hiệu lực, nên hai tab cùng gọi cũng chỉ có một bản ghi.
+export function stopAlarm(store, userId, kind, { triggerAtMs, status, stoppedAt = null, stoppedGain = null }) {
+  const user = store.users[userId]
+  const alarm = user?.[kind]
+  if (!alarm || alarm.status === 'idle' || alarm.triggerAtMs !== triggerAtMs) return store
+  const log = {
+    id: newId('log'),
+    userId,
+    roomId: null,
+    toneHz: alarm.soundToneHz,
+    scheduledTime: kind === 'alarm' ? alarm.timeHHMM : null,
+    scheduledAt: new Date(triggerAtMs).toISOString(),
+    isFastDemo: kind === 'quickTest',
+    rangAt: alarm.rangAt === null ? null : new Date(alarm.rangAt).toISOString(),
+    stoppedAt: stoppedAt === null ? null : new Date(stoppedAt).toISOString(),
+    status,
+    startGain: alarm.startGain,
+    stoppedGain,
+  }
+  return updateAlarm({ ...store, alarmLogs: [...store.alarmLogs, log] }, userId, kind, idle)
 }

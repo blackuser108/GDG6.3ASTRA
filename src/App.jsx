@@ -6,6 +6,8 @@ import {
 } from './data/store.js'
 import Sidebar, { NameForm } from './ui/Sidebar.jsx'
 import ListeningTest from './ui/ListeningTest.jsx'
+import { AlarmNotices, AlarmScreen, EnableSound, RingScreen } from './ui/Alarm.jsx'
+import { useAlarms } from './ui/useAlarms.js'
 import { Actions, Button, ErrorNote, Note, Screen, ToneList } from './ui/parts.jsx'
 
 // Trình duyệt chặn lưu trữ thì vẫn dùng được trong tab, và giao diện báo rõ hồ sơ sẽ mất.
@@ -21,7 +23,8 @@ export default function App() {
   const [{ store, blocked }, setState] = useState(openStore)
   // Mỗi tab tự nhớ hồ sơ đang mở, nên đổi hồ sơ ở tab khác không làm nhảy tab này.
   const [activeId, setActiveId] = useState(store.activeUserId)
-  const [testing, setTesting] = useState(false)
+  const [view, setView] = useState('profile') // 'profile' | 'alarm' | 'test'
+  const [interrupted, setInterrupted] = useState(false)
   const [turn, setTurn] = useState(0)
   const [locked, setLocked] = useState(false)
   const users = Object.values(store.users)
@@ -50,15 +53,19 @@ export default function App() {
   }
   function add(name) {
     setActiveId(commit((s) => addUser(s, name)).activeUserId)
-    setTesting(false)
+    setView('profile')
   }
   function switchTo(id) {
     commit((s) => setActiveUser(s, id))
     setActiveId(id)
-    setTesting(false)
+    if (view === 'test') setView('profile')
+  }
+  function startTest() {
+    setInterrupted(false)
+    setView('test')
   }
   function endTest() {
-    setTesting(false)
+    setView('profile')
     setTurn(0)
     setLocked(false)
   }
@@ -66,6 +73,23 @@ export default function App() {
     commit((s) => saveUserProfile(addCalibrationSession(s, user.id, result), user.id, { ...result, scores: result.counts }))
     endTest()
   }
+
+  const alarms = useAlarms(store, commit)
+  const isRinging = alarms.ringing.length > 0
+  // Chuông quan trọng hơn lần nghe thử, và hai âm chồng nhau thì kết quả thử không dùng được.
+  useEffect(() => {
+    if (!isRinging || view !== 'test') return
+    endTest()
+    setInterrupted(true)
+  }, [isRinging])
+
+  const nextAlarm = alarms.pending.find((a) => a.user.id === user?.id && a.kind === 'alarm')
+  const badges = Object.fromEntries(alarms.pending.map((a) => [a.user.id, alarms.ringing.includes(a) ? 'Reo' : 'Hẹn']))
+  const dial = turn
+    ? [`${turn}/${FREQUENCIES.length * REPEATS}`, 'Đang nghe thử']
+    : nextAlarm
+      ? [user.alarm.timeHHMM, `Báo thức của ${user.displayLabel}`]
+      : [profile ? `${profile.defaultToneHz} Hz` : 'Chưa có âm', user ? `Âm của ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu']
 
   // Người mới trên cùng laptop khỏi gõ lại tên thiết bị. Mức phát thì không mượn của người khác.
   const lastProfile = profile ?? users.findLast((u) => u.profile)?.profile
@@ -82,20 +106,32 @@ export default function App() {
       <Sidebar
         users={users}
         activeId={user?.id}
-        dial={turn ? `${turn}/${FREQUENCIES.length * REPEATS}` : profile ? `${profile.defaultToneHz} Hz` : 'Chưa có âm'}
-        caption={turn ? 'Đang nghe thử' : user ? `Âm của ${user.displayLabel}` : 'Tạo hồ sơ để bắt đầu'}
+        dial={dial[0]}
+        caption={dial[1]}
+        badges={badges}
         locked={locked}
         onSwitch={switchTo}
         onAdd={add}
       />
       <article className="flex flex-col justify-between gap-8 px-[5%] py-6 lg:px-[5vw] lg:py-[4vh]">
         {blocked && <ErrorNote>Trình duyệt đang chặn lưu. Hồ sơ sẽ mất khi đóng tab này.</ErrorNote>}
+        {user && !isRinging && view !== 'test' && <Tabs view={view} onChange={setView} />}
+        {alarms.pending.length > 0 && !alarms.ready && !isRinging && (
+          <EnableSound
+            alarms={alarms}
+            text={`Đang hẹn giờ cho ${[...new Set(alarms.pending.map((a) => a.user.displayLabel))].join(', ')}, nhưng tab này chưa phát được chuông. Trình duyệt cần bạn bấm một lần.`}
+          />
+        )}
+        {interrupted && <ErrorNote>Lần nghe thử đã bị hủy vì có chuông reo. Kết quả không được lưu.</ErrorNote>}
+        {!isRinging && <AlarmNotices alarms={alarms} />}
         {!user ? (
           <Screen key="new" tag="Bắt đầu" title="Tạo hồ sơ nghe của bạn">
             <p className="text-soft">Bạn tự nghe thử một lần, Sona lưu lại để dùng ở mọi phòng.</p>
             <NameForm users={users} onSubmit={add} />
           </Screen>
-        ) : testing ? (
+        ) : isRinging ? (
+          <RingScreen alarms={alarms} />
+        ) : view === 'test' ? (
           <ListeningTest
             key={user.id}
             user={user}
@@ -105,8 +141,17 @@ export default function App() {
             onSave={saveTest}
             onExit={endTest}
           />
+        ) : view === 'alarm' ? (
+          <AlarmScreen
+            key={user.id}
+            user={user}
+            logs={store.alarmLogs.filter((log) => log.userId === user.id)}
+            alarms={alarms}
+            commit={commit}
+            onTest={startTest}
+          />
         ) : (
-          <Profile key={user.id} user={user} onTest={() => setTesting(true)} onPick={(hz) => commit((s) => setDefaultTone(s, user.id, hz))} />
+          <Profile key={user.id} user={user} onTest={startTest} onAlarm={() => setView('alarm')} onPick={(hz) => commit((s) => setDefaultTone(s, user.id, hz))} />
         )}
         <footer className="border-t border-line pt-4 text-[13px] text-soft">
           Hồ sơ chỉ lưu trong trình duyệt này. Sona không thu mic và không gửi dữ liệu đi đâu. Việc quan trọng thì đặt thêm một báo thức dự phòng.
@@ -116,7 +161,25 @@ export default function App() {
   )
 }
 
-function Profile({ user, onTest, onPick }) {
+function Tabs({ view, onChange }) {
+  return (
+    <nav aria-label="Màn hình" className="flex gap-2">
+      {[['profile', 'Âm cá nhân'], ['alarm', 'Báo thức']].map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          aria-current={view === id ? 'page' : undefined}
+          onClick={() => onChange(id)}
+          className="rounded-xl px-4 py-2 font-semibold text-soft hover:bg-mint-soft aria-[current]:bg-mint-soft aria-[current]:text-teal"
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function Profile({ user, onTest, onAlarm, onPick }) {
   const { profile } = user
   if (!profile) {
     return (
@@ -145,7 +208,10 @@ function Profile({ user, onTest, onPick }) {
         ))}
       </dl>
       <Note>Kết quả đo lúc bạn đang thức. Đổi loa, âm lượng máy hoặc chỗ đặt laptop thì nên thử lại.</Note>
-      <Actions><Button onClick={onTest}>Nghe thử lại</Button></Actions>
+      <Actions>
+        <Button kind="primary" onClick={onAlarm}>Đặt báo thức</Button>
+        <Button onClick={onTest}>Nghe thử lại</Button>
+      </Actions>
     </Screen>
   )
 }
