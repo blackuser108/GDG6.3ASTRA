@@ -119,7 +119,9 @@ export default function ListeningTest({ user, defaults, onTurnChange, onLock, on
         <div className="text-[clamp(54px,6vw,88px)] leading-tight font-semibold tracking-tight tabular-nums">
           {turn || '–'}<span className="text-[0.45em] text-soft">/{TOTAL} lượt</span>
         </div>
-        <progress className="my-4 w-full accent-teal" aria-label="Tiến độ" max={TOTAL} value={turn} />
+        <div role="progressbar" aria-label="Tiến độ" aria-valuemin={0} aria-valuemax={TOTAL} aria-valuenow={turn} className="my-5 h-[9px] rounded-full bg-[#e6edf0]">
+          <div className="h-full rounded-full bg-[#008672]" style={{ width: `${(100 * turn) / TOTAL}%` }} />
+        </div>
         <Button kind={marked ? 'primary' : 'plain'} aria-pressed={marked} disabled={!turn} onClick={() => toggle(turn)} className="w-full py-7! text-2xl">
           {marked ? 'Đã ghi: có nghe' : 'Tôi nghe thấy'}
         </Button>

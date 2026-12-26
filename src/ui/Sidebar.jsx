@@ -16,7 +16,7 @@ export default function Sidebar({ users, activeId, dial, caption, locked, onSwit
       </div>
 
       <div className="dial relative hidden aspect-square w-[min(23vw,310px)] shrink-0 place-content-center rounded-full border border-[#325070] text-center lg:grid [@media(max-height:780px)]:w-[190px] [@media(max-height:560px)]:hidden">
-        <b className="text-[clamp(26px,2.6vw,40px)] leading-tight tracking-tight tabular-nums">{dial}</b>
+        <b className="text-[clamp(22px,2.2vw,34px)] leading-tight tracking-tight tabular-nums">{dial}</b>
         <small className="mt-1 text-sm text-sky">{caption}</small>
       </div>
 
