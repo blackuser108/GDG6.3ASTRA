@@ -7,7 +7,7 @@ const channel = 'BroadcastChannel' in window ? new BroadcastChannel('sona-ui') :
 let state, page = 'alarm', roomId, once, checkedHz, enableSound = false;
 let offset = 0, time = '06:30', registering = false, busy = false, version = 0;
 let measuring, answerTimer, audio, source, ringing, audibleId, starting, stopTimer;
-let lastRead = 0, reading = false, needsRefresh = false, noticeTimer;
+let lastRead = 0, reading = false, needsRefresh = false, noticeTimer, dialogTrigger;
 const now = () => Date.now() + offset;
 const selected = () => state?.rooms.find(r => r.id === roomId);
 const active = a => ['armed', 'due', 'ringing'].includes(a?.phase);
@@ -40,6 +40,7 @@ function notify(message = '', type = 'success') {
   if (message) noticeTimer = setTimeout(() => notify(),type === 'error' ? 8000 : 4000);
 }
 function modal(label, ...children) {
+  if (!dialog.open) dialogTrigger = document.activeElement;
   dialog.replaceChildren(box('stack', box('dialog-head row between',
     el('h2', {id:'modalTitle'}, label), button('dismiss','Đóng','ghost')), ...children));
   dialog.setAttribute('aria-labelledby','modalTitle');
@@ -60,7 +61,7 @@ async function api(op, payload = {}) {
   } catch {
     throw new Error('Không kết nối được máy chủ. Kiểm tra lại trạng thái trước khi thử tiếp.');
   }
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error || 'Yêu cầu thất bại.'), {status:response.status});
   return data;
 }
@@ -148,7 +149,7 @@ async function mutate(op, payload, done, message) {
     if (err.status === 409 || !err.status) needsRefresh = true;
     if (op === 'measure') { page = 'profile'; render(); }
     dialog.close();
-    const prefix = ['ack','cancel'].includes(op) ? 'Chưa lưu phản hồi. ' : '';
+    const prefix = ['ack','cancel','blocked'].includes(op) ? 'Chưa lưu phản hồi. ' : '';
     notify(prefix + err.message, 'error');
   } finally {
     busy = false;
@@ -157,8 +158,8 @@ async function mutate(op, payload, done, message) {
 
 function stopAudio() {
   if (source) {
-    source.stop();
-    source.disconnect();
+    try { source.stop(); } catch {}
+    try { source.disconnect(); } catch {}
     source = null;
   }
 }
@@ -264,7 +265,7 @@ function profileView() {
     el('form',{id:'toneForm',class:'stack'},
       el('label',{},'Âm mặc định',el('select',{name:'hz'},tones.map((hz,i) =>
         el('option',{value:hz,selected:hz === p.tone,disabled:p.scores[i]<4},hz + ' Hz')))),
-      row(button('save-tone','Lưu thay đổi','primary',{type:'submit'}),
+      row(el('button',{type:'submit',class:'primary'},'Lưu thay đổi'),
         button('measure','Đo lại','',{disabled:active(state.alarm)}))),
     active(state.alarm) && text('Hủy báo thức đang chờ trước khi đo lại.')),
     card(title('Thông tin hồ sơ'),text('Đã đo lúc ' + new Date(p.at).toLocaleString('vi-VN')),
@@ -279,20 +280,33 @@ function suggestion(r) {
       (r.recommendationStatus && r.recommendationStatus !== 'suggest')) return null;
   return tones.includes(r.recommendation) ? r.recommendation : null;
 }
+function adviceStatus(r, hz) {
+  if (r.recommendationStatus) return r.recommendationStatus;
+  if (r.people.length <= 1) return 'solo';
+  if (r.people.length < 4) return 'insufficient';
+  if (r.coverage !== r.people.length-1) return 'incomplete';
+  return hz ? 'suggest' : 'keep';
+}
 function roomAdvice() {
   const r = selected(), hz = suggestion(r);
   if (!r) return card(text('Phòng của bạn','eyebrow'),title('Chưa có phòng'),
     text('Bạn vẫn có thể đặt báo thức riêng. Thêm bạn cùng phòng để nhận gợi ý âm.'),
     row(button('create','Phòng mới'),button('invites','Lời mời','ghost')));
+  const status = adviceStatus(r, hz);
+  const message = !state.profile ? 'Đo hồ sơ âm để nhận gợi ý.' : ({
+    solo: 'Phòng mới có một mình bạn. Mời thêm ít nhất 3 bạn cùng phòng để so sánh.',
+    insufficient: 'Cần ít nhất 3 bạn cùng phòng để so sánh.',
+    incomplete: 'Chưa đủ hồ sơ đã chia sẻ trong phòng này.',
+    suggest: 'Bạn nghe được âm này và các bạn có tổng lượt nghe thấp hơn âm mặc định.',
+    keep: 'Chưa có âm phù hợp hơn âm hiện tại.'
+  }[status] || 'Chưa có âm phù hợp hơn âm hiện tại.');
   return card(text('Gợi ý theo phòng','eyebrow'),
     el('label',{},'Phòng',el('select',{id:'roomSelect'},state.rooms.map(v =>
       el('option',{value:v.id,selected:v.id===r.id},v.title)))),
     title(hz ? hz+' Hz' : 'Âm cá nhân'),
-    text(!state.profile ? 'Đo hồ sơ âm để nhận gợi ý.' : r.people.length<4 ? 'Cần ít nhất 3 bạn cùng phòng để so sánh.' :
-      r.coverage !== r.people.length-1 ? 'Chưa đủ hồ sơ đã chia sẻ.' :
-      hz ? 'Bạn nghe được âm này và các bạn có tổng lượt nghe thấp hơn âm mặc định.' :
-      'Chưa có âm phù hợp hơn âm hiện tại.'),
+    text(message),
     hz && row(button('once',once ? 'Đã chọn lần này' : 'Dùng lần này','primary',{disabled:!!once || active(state.alarm)}),
+      once && !active(state.alarm) && button('clear-once','Dùng lại âm mặc định','ghost'),
       button('default','Đặt làm mặc định')),
     text('Gợi ý dựa trên kết quả khi thức. Âm lượng, vị trí và loa có thể làm thay đổi kết quả.','hint'),
     button('rooms','Quản lý phòng','ghost'));
@@ -334,7 +348,8 @@ function alarmView() {
     el('label',{},el('input',{id:'sound',type:'checkbox',checked:enableSound,disabled:checkedHz!==currentTone()}),' Bật âm lần này'),
     el('p',{id:'soundHint',class:'hint'},soundHint()),
     button('arm','Đặt báo thức','primary wide'),button('fast','Thử sau 5 giây'),
-    a && text(result[a.phase] || '')),roomAdvice());
+    a && result[a.phase] && text(result[a.phase] + ' (' + clock(a.due) + ' · ' + a.hz + ' Hz' +
+      (a.endedAt ? ' · dừng ' + clock(a.endedAt) : '') + ')')),roomAdvice());
 }
 function soundHint() {
   return enableSound ? 'Giữ tab mở, máy thức và loa ở mức nhỏ.' :
@@ -465,7 +480,7 @@ async function beginAlarm(a) {
       try { pulse(a.hz, Math.min(0.55,(deadline-now())/1000)); }
       catch {
         ringing = null;
-        mutate('blocked',{alarm:a.id},null,'Trình duyệt đã chặn âm thanh.');
+        mutate('blocked',{alarm:a.id},() => notify('Trình duyệt đã chặn âm thanh.','error'));
         return;
       }
     }
@@ -506,6 +521,7 @@ async function handle(b) {
     stopAudio();
     clearTimeout(stopTimer);
     audibleId = ringing = null;
+    if (!state?.alarm?.id) return;
     return mutate(action,{alarm:state.alarm.id},() => {page='alarm';});
   }
   if (busy) return;
@@ -533,6 +549,10 @@ async function handle(b) {
     case 'erase': return mutate('erase',{},null,'Đã xóa hồ sơ âm.');
     case 'once':
       once = {room,rev:r.rev,hz:suggestion(r)};
+      resetSpeaker();
+      return render();
+    case 'clear-once':
+      once = null;
       resetSpeaker();
       return render();
     case 'default': return confirmAction('save-default','Đổi âm mặc định?',
@@ -606,6 +626,12 @@ document.addEventListener('change', e => {
   }
   if (input.id === 'roomSelect') { roomId=input.value; once=null; resetSpeaker(); render(); }
   if (input.id === 'sound') { enableSound=input.checked; $('#soundHint').textContent=soundHint(); }
+});
+dialog.addEventListener('close',() => {
+  if (dialogTrigger?.isConnected && !measuring && !(state?.alarm?.phase === 'ringing' && state.alarm.local)) {
+    dialogTrigger.focus({preventScroll:true});
+  }
+  dialogTrigger = null;
 });
 channel?.addEventListener('message',() => refresh());
 document.addEventListener('visibilitychange',() => {
