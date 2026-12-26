@@ -517,6 +517,72 @@ test('static Figma assets serve safely with proper Content-Type and block traver
 
     const traversal = await fetch(`${env.baseUrl}/assets/../server.mjs`)
     assert.equal(traversal.status, 404)
+
+    for (const logo of ['sona-logo-dark.svg', 'sona-logo-light.svg', 'sona-logo-icon.svg']) {
+      const res = await fetch(`${env.baseUrl}/assets/${logo}`)
+      assert.equal(res.status, 200, `Expected 200 for /assets/${logo}`)
+      assert.match(res.headers.get('content-type') || '', /^image\/svg\+xml/)
+    }
+  } finally {
+    await env.close()
+  }
+})
+
+function makeLevelEvents(toneLevels) {
+  const freqs = [800, 1200, 1800, 2400]
+  const events = []
+  freqs.forEach((hz, idx) => {
+    for (let i = 0; i < 5; i++) {
+      const level = toneLevels[idx][i]
+      events.push({ hz, heard: level > 0, level })
+    }
+  })
+  events.push({ hz: 0, heard: false, level: 0 }, { hz: 0, heard: false, level: 0 })
+  return events
+}
+
+test('4-level measure breaks [5,5,5,5] room tie without leaking peer loudness', async () => {
+  const env = await startTestServer()
+  try {
+    const owner = await registerUser(env, 'loud_owner')
+    const p1 = await registerUser(env, 'loud_p1')
+    const p2 = await registerUser(env, 'loud_p2')
+    const p3 = await registerUser(env, 'loud_p3')
+
+    const ownerEvents = makeLevelEvents([
+      [3, 3, 3, 3, 3], // 15 (800 Hz)
+      [3, 3, 3, 3, 2], // 14 (1200 Hz)
+      [2, 2, 2, 2, 2], // 10
+      [2, 2, 2, 2, 2]  // 10
+    ])
+    const mOwner = await owner.call({ op: 'measure', events: ownerEvents })
+    assert.equal(mOwner.status, 200)
+    assert.deepEqual(mOwner.data.profile.scores, [5, 5, 5, 5])
+    assert.deepEqual(mOwner.data.profile.loudness, [15, 14, 10, 10])
+    assert.equal(mOwner.data.profile.tone, 800)
+
+    const peerLoudness = [
+      [[3, 3, 3, 3, 2], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [2, 2, 2, 2, 2]], // 14, 5, 10, 10
+      [[3, 3, 3, 3, 3], [1, 1, 1, 1, 2], [2, 2, 2, 2, 2], [2, 2, 2, 2, 2]], // 15, 6, 10, 10
+      [[3, 3, 3, 2, 2], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [2, 2, 2, 2, 2]]  // 13, 5, 10, 10
+    ]
+    const peers = [[p1, 'loud_p1'], [p2, 'loud_p2'], [p3, 'loud_p3']]
+    const roomId = (await owner.call({ op: 'create', title: 'Loudness Room' })).data.rooms[0].id
+    for (let i = 0; i < peers.length; i++) {
+      const [client, name] = peers[i]
+      assert.equal((await client.call({ op: 'measure', events: makeLevelEvents(peerLoudness[i]) })).status, 200)
+      assert.equal((await client.call({ op: 'share', enabled: true })).status, 200)
+      const inv = await owner.call({ op: 'invite', room: roomId, target: name })
+      const tok = inv.data.rooms[0].pending[0].token
+      assert.equal((await client.call({ op: 'accept', room: roomId, token: tok })).status, 200)
+    }
+
+    const st = await owner.call({ op: 'state' })
+    const room = st.data.rooms[0]
+    assert.equal(room.recommendationStatus, 'suggest')
+    assert.equal(room.recommendation, 1200)
+    assert.equal(JSON.stringify(room).includes('14,5,10,10'), false)
+    assert.equal(JSON.stringify(room).includes('loudness'), false)
   } finally {
     await env.close()
   }

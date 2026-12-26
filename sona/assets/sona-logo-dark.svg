@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="svg-logo-dark" data-figma-name="Logo/HorizontalDarkSVG" width="330" height="106" viewBox="0 0 380 122" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sona Logo Dark">
+      <defs>
+        <linearGradient id="svg-logo-dark-body" x1="22" y1="22" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#E8A0FF"></stop>
+          <stop offset="56%" stop-color="#006EE9"></stop>
+          <stop offset="100%" stop-color="#000181"></stop>
+        </linearGradient>
+        <linearGradient id="svg-logo-dark-flag" x1="78" y1="14" x2="118" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#83E7FF"></stop>
+          <stop offset="100%" stop-color="#D0FFA4"></stop>
+        </linearGradient>
+      </defs>
+      <!-- Subtle cosmic sound-wave halo behind Soni -->
+      <circle cx="62" cy="64" r="48" stroke="#83E7FF" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="6 5"></circle>
+      <path d="M18 28 L20.8 20 L23.6 28 L31.6 30.8 L23.6 33.6 L20.8 41.6 L18 33.6 L10 30.8 Z" fill="#D0FFA4"></path>
+      <circle cx="110" cy="24" r="3" fill="#E8A0FF"></circle>
+      <!-- Mascot Soni -->
+      <path d="M81 60 V20 C96 22 109 29 116 42 C106 37 97 38 92 43 V62 Z" fill="url(#svg-logo-dark-flag)" stroke="#000181" stroke-width="1.8" stroke-linejoin="round"></path>
+      <rect x="46" y="92" width="12" height="13" rx="6" fill="#000181"></rect>
+      <rect x="65" y="92" width="12" height="13" rx="6" fill="#000181"></rect>
+      <ellipse cx="27" cy="73" rx="8" ry="5.5" transform="rotate(-24 27 73)" fill="#E8A0FF" stroke="#000181" stroke-width="1.5"></ellipse>
+      <ellipse cx="94" cy="72" rx="8" ry="5.5" transform="rotate(22 94 72)" fill="#83E7FF" stroke="#000181" stroke-width="1.5"></ellipse>
+      <circle cx="60" cy="64" r="34" fill="url(#svg-logo-dark-body)" stroke="#FFFFFF" stroke-opacity="0.68" stroke-width="2"></circle>
+      <ellipse cx="60" cy="63" rx="24" ry="21" fill="#FFFFFF"></ellipse>
+      <ellipse cx="43" cy="67" rx="5.4" ry="3.3" fill="#FF9AD2" opacity="0.78"></ellipse>
+      <ellipse cx="77" cy="67" rx="5.4" ry="3.3" fill="#FF9AD2" opacity="0.78"></ellipse>
+      <path d="M45 60 Q50 65 55 60" stroke="#000181" stroke-width="2.8" stroke-linecap="round" fill="none"></path>
+      <path d="M65 60 Q70 65 75 60" stroke="#000181" stroke-width="2.8" stroke-linecap="round" fill="none"></path>
+      <path d="M56 69 Q60 73 64 69" stroke="#000181" stroke-width="2.3" stroke-linecap="round" fill="none"></path>
+      <path d="M31 40 Q44 16 71 22 L63 39 Q46 34 31 40 Z" fill="#000181" stroke="#83E7FF" stroke-width="1.6"></path>
+      <circle cx="74" cy="23" r="5" fill="#D0FFA4"></circle>
+      <!-- Wordmark Sona -->
+      <text x="134" y="75" fill="#FFFFFF" font-family="Outfit, Be Vietnam Pro, sans-serif" font-weight="800" font-size="70" letter-spacing="-2.6">Sona</text>
+      <!-- Signature lime sparkle dot -->
+      <path d="M315 36 L318.8 25 L322.6 36 L333.6 39.8 L322.6 43.6 L318.8 54.6 L315 43.6 L304 39.8 Z" fill="#D0FFA4"></path>
+      <text x="137" y="99" fill="#D0FFA4" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13.5" letter-spacing="0.4">PERSONAL-TONE GROUP ALARM</text>
+    </svg>

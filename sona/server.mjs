@@ -4,7 +4,7 @@ import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { check, eligible, parseMeasureMeta, profile, recommendRoom, phase, tones } from './domain.mjs'
+import { check, eligible, parseMeasureMeta, profile, profileLoudness, validLoudness, recommendRoom, phase, tones } from './domain.mjs'
 
 const random = () => randomBytes(32).toString('hex')
 const digest = x => createHash('sha256').update(x).digest('hex')
@@ -162,11 +162,21 @@ export function create(path = defaultDbPath, clock = Date.now) {
     function roomView(v) {
       const others = v.people.filter(n => n !== me)
       const peers = others.map(n => user(n).profile).filter(pr => pr?.share === true && pr.protocol === 1)
+      const useLoudness =
+        validLoudness(p?.loudness) &&
+        peers.length === others.length &&
+        peers.every(pr => validLoudness(pr.loudness))
       const rec = recommendRoom({
         ownerScores: p?.scores,
         preferred: p?.tone,
         peerCount: others.length,
-        comparablePeerScores: peers.map(pr => pr.scores)
+        comparablePeerScores: peers.map(pr => pr.scores),
+        ...(useLoudness
+          ? {
+              ownerLoudness: p.loudness,
+              comparablePeerLoudness: peers.map(pr => pr.loudness)
+            }
+          : {})
       })
       const t = v.trial?.expires > now ? v.trial : null
       return {
@@ -209,14 +219,17 @@ export function create(path = defaultDbPath, clock = Date.now) {
         check(!active, 'Hủy báo thức trước khi đo lại.', 409)
         consumeBucket(measureAttempts, me, maxMeasuresPerUser, now)
         const scores = profile(x.events)
+        const loudness = profileLoudness(x.events)
         const meta = parseMeasureMeta(x.meta)
         const tone = eligible(scores).sort((aHz, bHz) => {
+          const loudDiff = loudness ? loudness[tones.indexOf(bHz)] - loudness[tones.indexOf(aHz)] : 0
           const diff = scores[tones.indexOf(bHz)] - scores[tones.indexOf(aHz)]
-          return diff || aHz - bHz
+          return loudDiff || diff || aHz - bHz
         })[0]
         check(tone, 'Không âm nào đạt 4/5. Giữ hồ sơ cũ nếu có. Dùng báo thức hệ thống hoặc thử lại.', 422)
         u.profile = {
           scores,
+          ...(loudness ? { loudness } : {}),
           tone,
           share: false,
           protocol: 1,

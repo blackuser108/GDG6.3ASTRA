@@ -139,7 +139,10 @@ async function refresh(initial = false) {
     if (version === stamp) applyState(data);
   } catch (err) {
     if (version !== stamp) return;
-    if (err.status === 401 && state) resetSession();
+    if (err.status === 401) {
+      if (state) resetSession();
+      else document.body.dataset.page = 'auth';
+    }
     if (!(initial && err.status === 401)) notify(err.message, 'error');
   } finally {
     reading = false;
@@ -231,28 +234,36 @@ async function measure() {
     const j = Math.floor(Math.random()*(i+1));
     [queue[i],queue[j]] = [queue[j],queue[i]];
   }
-  measuring = {queue, events:[], ready:false};
+  measuring = {queue, events:[], ready:false, replays:0};
   dialog.close();
   notify();
-  playTurn();
+  playTurn(false);
 }
-function playTurn() {
+function playTurn(isReplay = false) {
+  if (!measuring) return;
+  if (isReplay) measuring.replays++;
+  else measuring.replays = 0;
   measuring.ready = false;
+  clearTimeout(answerTimer);
   render();
   const hz = measuring.queue[measuring.events.length];
   try { pulse(hz); }
   catch (err) { stopMeasure(); render(); notify(err.message,'error'); return; }
   answerTimer = setTimeout(() => {
+    if (!measuring) return;
     measuring.ready = true;
-    view.querySelectorAll('[data-action="answer"]').forEach(b => b.disabled = false);
-    $('#turnPrompt').textContent = 'Bạn có nghe thấy âm vừa rồi?';
+    view.querySelectorAll('[data-action="answer"],[data-action="replay"]').forEach(b => b.disabled = false);
+    const prompt = $('#turnPrompt');
+    if (prompt) prompt.textContent = 'Bạn nghe thấy âm vừa rồi ở mức nào?';
   },550);
 }
-async function answer(heard) {
-  if (!measuring?.ready) return;
+async function answer(level) {
+  if (!measuring?.ready || !Number.isInteger(level) || level < 0 || level > 3) return;
+  clearTimeout(answerTimer);
+  stopAudio();
   const {queue,events} = measuring;
-  events.push({hz:queue[events.length],heard});
-  if (events.length < queue.length) return playTurn();
+  events.push({hz:queue[events.length],heard:level > 0,level});
+  if (events.length < queue.length) return playTurn(false);
   stopMeasure();
   page = 'profile';
   view.replaceChildren(card(title('Đang lưu kết quả…')));
@@ -265,9 +276,11 @@ function measureView() {
     const num = String(i + 1).padStart(2, '0');
     let cls = 'trial-cell', mark = '·';
     if (i < done) {
-      const yes = measuring.events[i].heard;
-      cls += yes ? ' is-yes' : ' is-no';
-      mark = yes ? '✓' : '–';
+      const lv = measuring.events[i].level ?? (measuring.events[i].heard ? 2 : 0);
+      if (lv === 3) { cls += ' is-loud'; mark = '3'; }
+      else if (lv === 2) { cls += ' is-mid'; mark = '2'; }
+      else if (lv === 1) { cls += ' is-soft'; mark = '1'; }
+      else { cls += ' is-no'; mark = '–'; }
     } else if (i === done) {
       cls += ' is-now';
       mark = '▶';
@@ -276,19 +289,22 @@ function measureView() {
   });
   const aside = el('aside', {class:'m-aside'},
     box('',
-      box('m-aside-top', el('span', {class:'m-aside-brand'}, 'Sona'), el('span', {class:'m-aside-tag'}, 'BLIND TEST · 22 LƯỢT')),
+      box('m-aside-top',
+        el('img', {class:'brand-logo brand-logo-aside', src:'/assets/sona-logo-dark.svg', width:'124', height:'40', alt:'Sona'}),
+        el('span', {class:'m-aside-tag'}, 'BLIND TEST · 22 LƯỢT')),
       el('h2', {class:'m-aside-title'}, 'Tự nghe thử (Ẩn mẫu)'),
       el('p', {class:'m-aside-desc'}, 'Tần số Hz và 2 lượt im lặng kiểm chứng đều được ẩn hoàn toàn để kết quả phản hồi khách quan nhất.')),
     box('m-aside-mascot', assetImg('soni-listening.svg', 76),
       box('', el('strong', {}, 'Soni đang lắng nghe'),
-        el('p', {}, 'Nghe xong mỗi lượt, bấm “Có nghe thấy” hoặc “Không nghe thấy”. Có thể dừng bất cứ lúc nào.'))),
+        el('p', {}, 'Chọn 1 trong 4 mức: Nghe to, Nghe vừa, Nghe nhỏ hoặc Không nghe. Chưa rõ thì bấm Nghe lại.'))),
     box('m-req-list',
       ...[
         ['01', 'Ẩn tên mẫu / tần số Hz'],
-        ['02', 'Thanh tiến độ + số lượt'],
-        ['03', 'Nút dừng ngay rõ ràng'],
-        ['04', 'Lưới 22 lượt theo trạng thái']
+        ['02', '4 mức độ rõ để giảm trùng điểm'],
+        ['03', 'Nút Nghe lại + Dừng ngay'],
+        ['04', 'Lưới 22 lượt theo mức nghe']
       ].map(([no, lbl]) => box('m-req-item', el('span', {class:'m-req-num'}, no), el('span', {}, lbl)))));
+  const replayLabel = measuring.replays ? '↻ Nghe lại (' + (measuring.replays + 1) + ')' : '↻ Nghe lại';
   const body = box('m-body',
     spread(
       box('',
@@ -301,19 +317,24 @@ function measureView() {
       box('blind-left',
         box('blind-wave', ...Array.from({length: 6}, () => el('span'))),
         box('', el('div', {class:'blind-kicker'}, 'MẪU ÂM ĐÃ ẨN (BLIND TEST)'),
-          el('p', {id:'turnPrompt', 'aria-live':'polite'}, measuring.ready ? 'Bạn có nghe thấy âm vừa rồi?' : 'Lắng nghe…')))),
+          el('p', {id:'turnPrompt', 'aria-live':'polite'}, measuring.ready ? 'Bạn nghe thấy âm vừa rồi ở mức nào?' : 'Lắng nghe…'))),
+      button('replay', replayLabel, 'replay-btn', {disabled:!measuring.ready})),
     box('progress-card',
       box('progress-head', el('span', {}, 'Tiến độ hoàn thành bài nghe thử'), el('strong', {}, done + ' / 22 lượt (' + pct + '%)')),
       el('progress', {max:22, value:done, 'aria-label':'Tiến độ nghe thử'}),
       el('div', {id:'trial-grid', 'aria-hidden':'true'}, ...cells),
       box('grid-legend',
-        box('legend-item', el('i', {class:'leg-box leg-yes'}), el('span', {}, '✓ Có nghe')),
+        box('legend-item', el('i', {class:'leg-box leg-loud'}), el('span', {}, '3 Nghe to')),
+        box('legend-item', el('i', {class:'leg-box leg-mid'}), el('span', {}, '2 Nghe vừa')),
+        box('legend-item', el('i', {class:'leg-box leg-soft'}), el('span', {}, '1 Nghe nhỏ')),
         box('legend-item', el('i', {class:'leg-box leg-no'}), el('span', {}, '– Không nghe')),
-        box('legend-item', el('i', {class:'leg-box leg-now'}), el('span', {}, '▶ Lượt hiện tại')),
+        box('legend-item', el('i', {class:'leg-box leg-now'}), el('span', {}, '▶ Hiện tại')),
         box('legend-item', el('i', {class:'leg-box leg-todo'}), el('span', {}, '· Chưa tới')))),
-    box('measure-actions',
-      button('answer', '✓ Có nghe thấy', 'primary measure-btn', {disabled:!measuring.ready, 'data-value':'yes'}),
-      button('answer', '– Không nghe thấy', 'measure-btn', {disabled:!measuring.ready, 'data-value':'no'})));
+    box('measure-actions measure-actions-4',
+      button('answer', 'Nghe to', 'measure-btn level-btn level-3', {disabled:!measuring.ready, 'data-value':'3'}),
+      button('answer', 'Nghe vừa', 'measure-btn level-btn level-2', {disabled:!measuring.ready, 'data-value':'2'}),
+      button('answer', 'Nghe nhỏ', 'measure-btn level-btn level-1', {disabled:!measuring.ready, 'data-value':'1'}),
+      button('answer', 'Không nghe', 'measure-btn level-btn level-0', {disabled:!measuring.ready, 'data-value':'0'})));
   return box('measure-shell', aside, body);
 }
 function emptyProfile() {
@@ -325,10 +346,15 @@ function profileView() {
   const p = state.profile;
   if (!p) return emptyProfile();
   return box('grid', card(text('Kết quả 22 lượt','eyebrow'), title('Kết quả nghe thử'), text('Chọn âm bạn nghe được ít nhất 4 trong 5 lượt.'),
-    tones.map((hz,i) => box('score',
-      el('span',{},hz + ' Hz'),
-      el('progress',{value:p.scores[i],max:5,'aria-label':hz + ' Hz'}),
-      el('strong',{},p.scores[i] + '/5'))),
+    tones.map((hz,i) => {
+      const hasLoud = Array.isArray(p.loudness);
+      return box('score',
+        el('span',{},hz + ' Hz'),
+        el('progress',{value:hasLoud ? p.loudness[i] : p.scores[i], max:hasLoud ? 15 : 5, 'aria-label':hz + ' Hz'}),
+        box('score-val',
+          el('strong',{},p.scores[i] + '/5'),
+          hasLoud && el('small',{class:'loudness-tag'},'rõ ' + p.loudness[i] + '/15')));
+    }),
     el('form',{id:'toneForm',class:'stack'},
       el('label',{},'Âm mặc định',el('select',{name:'hz'},tones.map((hz,i) =>
         el('option',{value:hz,selected:hz === p.tone,disabled:p.scores[i]<4},hz + ' Hz')))),
@@ -658,7 +684,8 @@ async function handle(b) {
       safetyStrip(),
       button('begin','Bắt đầu đo','primary auth-submit'));
     case 'begin': return measure();
-    case 'answer': return answer(value==='yes');
+    case 'replay': if (measuring?.ready) playTurn(true); return;
+    case 'answer': return answer(Number(value));
     case 'erase-confirm': return confirmAction('erase','Xóa hồ sơ âm?','Kết quả nghe thử sẽ bị xóa. Phòng vẫn được giữ.');
     case 'erase': return mutate('erase',{},null,'Đã xóa hồ sơ âm.');
     case 'once':

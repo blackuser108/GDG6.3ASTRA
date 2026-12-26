@@ -160,7 +160,7 @@ async function checkMeasureViewMobile(page) {
       false,
       `measureView @ 390x844: horizontal overflow (${report.scrollWidth} > ${report.innerWidth})`
     );
-    for (const label of ['Có nghe thấy', 'Không nghe thấy', 'Dừng ngay']) {
+    for (const label of ['Nghe to', 'Nghe vừa', 'Nghe nhỏ', 'Không nghe', 'Nghe lại', 'Dừng ngay']) {
       const btn = report.buttons.find(b => b.text.includes(label));
       assert.ok(btn, `measureView @ 390x844: missing button "${label}"`);
       assert.ok(btn.width >= 24 && btn.height >= 24, `measureView "${label}" target < 24px (${Math.round(btn.width)}x${Math.round(btn.height)})`);
@@ -187,8 +187,8 @@ async function runMeasure22(page, decideHeard, { expectError = false, checkMobil
       n => {
         const num = document.querySelector('#view .big-number')?.textContent?.trim();
         const prompt = document.querySelector('#turnPrompt')?.textContent?.trim();
-        const yesBtn = document.querySelector('[data-action="answer"][data-value="yes"]');
-        return num === `Lượt ${n} / 22` && prompt === 'Bạn có nghe thấy âm vừa rồi?' && yesBtn && !yesBtn.disabled;
+        const ansBtn = document.querySelector('[data-action="answer"][data-value="2"]');
+        return num === `Lượt ${n} / 22` && prompt === 'Bạn nghe thấy âm vừa rồi ở mức nào?' && ansBtn && !ansBtn.disabled;
       },
       turn,
       { timeout: 10000 }
@@ -196,6 +196,25 @@ async function runMeasure22(page, decideHeard, { expectError = false, checkMobil
 
     if (checkMobileLayout && turn === 1) {
       await checkMeasureViewMobile(page);
+      const beforeReplayHz = await page.evaluate(() => window.__sonaLastHz);
+      await page.evaluate(() => {
+        window.__sonaLastHz = -1;
+      });
+      await page.click('[data-action="replay"]');
+      await page.waitForFunction(
+        () => {
+          const num = document.querySelector('#view .big-number')?.textContent?.trim();
+          const replayBtn = document.querySelector('[data-action="replay"]');
+          return num === 'Lượt 1 / 22' && replayBtn && !replayBtn.disabled && replayBtn.textContent.includes('(2)');
+        },
+        null,
+        { timeout: 10000 }
+      );
+      const afterReplayHz = await page.evaluate(() => window.__sonaLastHz);
+      assert.equal(afterReplayHz, beforeReplayHz === 0 ? -1 : beforeReplayHz, 'Replay must replay the same turn tone');
+      await page.evaluate(hz => {
+        window.__sonaLastHz = hz;
+      }, beforeReplayHz);
     }
 
     const viewText = (await page.textContent('#view')) || '';
@@ -206,11 +225,12 @@ async function runMeasure22(page, decideHeard, { expectError = false, checkMobil
     );
 
     const hz = await page.evaluate(() => window.__sonaLastHz);
-    const heard = decideHeard(hz, turn);
+    const raw = decideHeard(hz, turn);
+    const level = typeof raw === 'number' ? raw : raw ? 2 : 0;
     await page.evaluate(() => {
       window.__sonaLastHz = 0;
     });
-    const clickAnswer = () => page.click(`[data-action="answer"][data-value="${heard ? 'yes' : 'no'}"]`);
+    const clickAnswer = () => page.click(`[data-action="answer"][data-value="${level}"]`);
     if (turn === 22 && expectError) {
       await withExpectedHttpErrors(page, async () => {
         await clickAnswer();

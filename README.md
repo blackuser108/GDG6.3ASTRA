@@ -165,11 +165,12 @@ Xem chi tiết kết quả chạy thật, danh sách ca biên đối chiếu và
 
 ## AI Usage (MANDATORY)
 
-| Công cụ | Mục đích sử dụng trong quá trình phát triển và QA |
-|---|---|
-| Claude Code | Lập kế hoạch, rà soát thiết kế và mã nguồn, sinh ca biên trên fixture giả, hỗ trợ viết mã kiểm thử và tài liệu *(đóng góp cụ thể từng người chờ nhóm xác nhận)* |
-| Codex | Lập kế hoạch, rà soát mã, sinh ca kiểm thử trên dữ liệu mô phỏng và hỗ trợ hoàn thiện tài liệu *(đóng góp cụ thể từng người chờ nhóm xác nhận)* |
-| Antigravity | Điều phối rà soát QA, kiểm tra tính nhất quán hợp đồng/tài liệu và tổng hợp hồ sơ dự thi *(đóng góp cụ thể từng người chờ nhóm xác nhận)* |
+| Công cụ | Thành viên | Mục đích sử dụng trong quá trình phát triển và QA |
+|---|---|---|
+| Claude Code | Long | Lập kế hoạch, rà soát thiết kế và mã nguồn, sinh ca biên trên fixture giả, hỗ trợ viết mã kiểm thử và tài liệu |
+| Codex | Sơn | Lập kế hoạch, rà soát mã, sinh ca kiểm thử trên dữ liệu mô phỏng và hỗ trợ hoàn thiện tài liệu |
+| Antigravity | Dũng | Thiết kế cấu trúc dữ liệu, xây dựng/rà soát backend API, kiểm thử và tổng hợp hồ sơ dự thi |
+| Google AI Studio | Thảo | Hỗ trợ thiết kế luồng người dùng, giao diện và nội dung trình bày |
 
 - **AI trong sản phẩm:** **không có**. Luật chọn âm và vòng đời báo thức viết bằng JavaScript thuần, xác định và kiểm chứng được.
 - **Ghi chú thực tế trong kiểm thử QA:** CLI `claude -p` cục bộ báo chưa đăng nhập nên toàn bộ ca biên trong [sona/tests/evidence/case-matrix.md](sona/tests/evidence/case-matrix.md) được tính tay trực tiếp.

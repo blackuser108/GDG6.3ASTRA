@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tones, validScores, profile, parseMeasureMeta, eligible, recommendRoom, suggest, phase } from '../domain.mjs'
+import { tones, validScores, validLoudness, profile, profileLoudness, parseMeasureMeta, eligible, recommendRoom, suggest, phase } from '../domain.mjs'
 
 function makeEvents(scores, silentHeard = 0) {
   const events = []
@@ -259,4 +259,80 @@ test('parseMeasureMeta validates optional speaker and systemVolume', () => {
   ]) {
     assert.throws(() => parseMeasureMeta(invalid), e => e.status === 400)
   }
+})
+
+function makeLevelEvents(toneLevels, silentLevels = [0, 0]) {
+  const events = []
+  tones.forEach((hz, idx) => {
+    for (let i = 0; i < 5; i++) {
+      const level = toneLevels[idx][i]
+      events.push({ hz, heard: level > 0, level })
+    }
+  })
+  for (let i = 0; i < 2; i++) {
+    const level = silentLevels[i]
+    events.push({ hz: 0, heard: level > 0, level })
+  }
+  return events
+}
+
+test('profileLoudness validates 4-level events and breaks binary [5,5,5,5] room ties', () => {
+  // Legacy binary events without level keep returning undefined for loudness
+  assert.equal(profileLoudness(makeEvents([5, 4, 2, 3], 0)), undefined)
+
+  // Valid 4-level events compute exact 0..15 loudness sums per tone
+  const events = makeLevelEvents([
+    [3, 3, 3, 3, 2], // 14 (5/5)
+    [3, 3, 3, 3, 3], // 15 (5/5)
+    [2, 2, 2, 2, 2], // 10 (5/5)
+    [1, 1, 1, 1, 2]  // 6  (5/5)
+  ])
+  assert.deepEqual(profile(events), [5, 5, 5, 5])
+  assert.deepEqual(profileLoudness(events), [14, 15, 10, 6])
+
+  assert.equal(validLoudness([14, 15, 10, 6]), true)
+  assert.equal(validLoudness([0, 15, 0, 15]), true)
+  assert.equal(validLoudness([16, 0, 0, 0]), false)
+  assert.equal(validLoudness([-1, 0, 0, 0]), false)
+  assert.equal(validLoudness([1.5, 0, 0, 0]), false)
+  assert.equal(validLoudness([1, 2, 3]), false)
+
+  // Rejects invalid level values, heard/level mismatch, and partial levels
+  const outOfRange = events.map((e, i) => (i === 0 ? { ...e, level: 4 } : e))
+  assert.throws(() => profile(outOfRange), e => e.status === 400)
+
+  const negative = events.map((e, i) => (i === 0 ? { ...e, level: -1 } : e))
+  assert.throws(() => profile(negative), e => e.status === 400)
+
+  const fractional = events.map((e, i) => (i === 0 ? { ...e, level: 1.5 } : e))
+  assert.throws(() => profile(fractional), e => e.status === 400)
+
+  const mismatch = events.map((e, i) => (i === 0 ? { hz: e.hz, heard: false, level: 2 } : e))
+  assert.throws(() => profile(mismatch), e => e.status === 400)
+
+  const partial = events.map((e, i) => (i === 0 ? { hz: e.hz, heard: e.heard } : e))
+  assert.throws(() => profileLoudness(partial), e => e.status === 400)
+
+  // Under binary scores [5,5,5,5] everyone ties -> keep; with 4-level loudness -> suggest 1200 Hz
+  const ownerScores = [5, 5, 5, 5]
+  const peerScores = [[5, 5, 5, 5], [5, 5, 5, 5], [5, 5, 5, 5]]
+  assert.deepEqual(
+    recommendRoom({ ownerScores, preferred: 800, peerCount: 3, comparablePeerScores: peerScores }),
+    { status: 'keep', recommendation: null }
+  )
+
+  const res = recommendRoom({
+    ownerScores,
+    preferred: 800,
+    peerCount: 3,
+    comparablePeerScores: peerScores,
+    ownerLoudness: [14, 15, 10, 6],
+    comparablePeerLoudness: [
+      [14, 5, 10, 10],
+      [15, 6, 10, 10],
+      [13, 5, 10, 10]
+    ]
+  })
+  assert.deepEqual(res, { status: 'suggest', recommendation: 1200 })
+  assert.deepEqual(Object.keys(res).sort(), ['recommendation', 'status'])
 })
