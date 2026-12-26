@@ -57,7 +57,7 @@ Sản phẩm dự thi MiniHack 2026 của nhóm GDG6.3ASTRA.
 
 - **Cần có:** Node.js 24 (đã thử trên 24.20.0), Git và Chrome.
 - **File `.env`:** không cần, vì không có API key.
-- **Link chạy thử:** bản dự thi chưa có link, ứng dụng chạy trên máy của bạn.
+- **Link chạy thử:** https://sona-v3-liard.vercel.app, mở bằng Chrome. Hồ sơ chỉ nằm trong trình duyệt bạn đang dùng.
 
 ```bash
 git clone https://github.com/blackuser108/GDG6.3ASTRA.git
@@ -99,7 +99,7 @@ Các bài kiểm thử dùng **số giả lập** để kiểm tra luật tính,
 | `sona/`, `api/`, `vercel.json` | Bản máy chủ do Long và Dũng làm trong ngày thi, xem ngay dưới. Không thuộc bản dự thi |
 | `docs/qa/` | Phiếu đo và báo cáo kiểm thử của bản máy chủ |
 
-**Về bản máy chủ:** Long và Dũng xây một ứng dụng hoàn chỉnh có tài khoản, mật khẩu băm bằng `scrypt`, phiên đăng nhập và phòng dùng chung, lưu bằng SQLite khi chạy trên máy hoặc Vercel Blob khi đưa lên web, kèm bộ kiểm thử riêng. Bản này chọn âm theo tần số, là hướng nhóm theo trước khi chuyển sang mức phát, nên nhóm không nộp nó làm sản phẩm dự thi. Phần tài khoản và máy chủ là nền để sau này mỗi người dùng máy của mình. Muốn xem thì mở https://sona-v3-liard.vercel.app, hoặc chạy `node sona/server.mjs` rồi mở http://127.0.0.1:4317. Kết quả kiểm thử ở [docs/qa/qa-report.md](docs/qa/qa-report.md).
+**Về bản máy chủ:** Long và Dũng xây một ứng dụng hoàn chỉnh có tài khoản, mật khẩu băm bằng `scrypt`, phiên đăng nhập và phòng dùng chung, lưu bằng SQLite khi chạy trên máy hoặc Vercel Blob khi đưa lên web, kèm bộ kiểm thử riêng. Bản này chọn âm theo tần số, là hướng nhóm theo trước khi chuyển sang mức phát, nên nhóm không nộp nó làm sản phẩm dự thi. Phần tài khoản và máy chủ là nền để sau này mỗi người dùng máy của mình. Muốn xem thì chạy `node sona/server.mjs` rồi mở http://127.0.0.1:4317. Kết quả kiểm thử ở [docs/qa/qa-report.md](docs/qa/qa-report.md).
 
 Nhóm bỏ cách chọn theo tần số sau khi tự nghe thử: mọi người đều nghe được cả bốn tần số, nên không có gì để so.
 
