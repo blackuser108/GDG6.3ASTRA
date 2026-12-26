@@ -1,4 +1,4 @@
-# Bộ ca kiểm tra Sona V3
+# Bộ ca kiểm tra Sona, bản mức phát
 
 Mọi số trong thư mục này là **giả lập**, không phải số đo thật.
 
@@ -18,82 +18,106 @@ Phần 1 của kết quả chạy `ham-mau.mjs`, chỉ để kiểm tra chính b
 
 ## Nối hàm của sản phẩm
 
-Chỉ sửa `ket-noi.mjs`. Có hàm nào thì nối hàm đó, hàm chưa có để `null`. Ví dụ (đổi đường dẫn theo file thật):
+Chỉ sửa `ket-noi.mjs`. Có hàm nào thì nối hàm đó, hàm chưa có để `null`. Tên hàm dưới đây là tên của bộ ca. Sản phẩm đặt tên hoặc kiểu dữ liệu khác thì chuyển đổi trong `ket-noi.mjs`, ví dụ (tên bên sản phẩm chỉ là giả định):
 
 ```js
-export { computeUserCounts, selectBestSound, computeRoomRecommendation } from '../../src/logic/selection.js'
-export const verifyAgainstNormal = null
-export const computeCounts = null
+import { startLevel } from '../../src/logic/levels.js'
+
+export const findStartLevel = ({ counts, silentHeard }) => {
+  const result = startLevel([counts.M1, counts.M2, counts.M3, counts.M4], silentHeard)
+  return { level: result.level, status: result.status }
+}
 ```
 
-Hàm có tên hoặc kiểu dữ liệu khác thì bọc lại trong `ket-noi.mjs`. File được nối phải chạy được bằng Node: không có JSX, không dùng `window` hay `localStorage` ngay khi import.
+Chỉ đổi tên và kiểu dữ liệu ở đây. Đừng tính lại kết quả hay bỏ bớt trường mà sản phẩm trả về, nếu không bộ ca sẽ che mất lỗi. File được nối phải chạy được bằng Node: không có JSX, không dùng `window` hay `localStorage` ngay khi import.
 
-Tên và tham số theo `docs/T-003-data-schema.md`, bản `3.0-profile`. Bộ ca chỉ kiểm tra các trường ghi ở đây, trả thêm trường khác vẫn được.
+| Hàm | Đầu vào | Trả về |
+|---|---|---|
+| `countSelfTest` | `{ trials: [{ turn, level }], heardTurns }`, `level` là `'M1'` đến `'M4'` hoặc `'SILENT'` | `{ counts: { M1, M2, M3, M4 }, silentHeard }` |
+| `findStartLevel` | `{ counts, silentHeard }` | `{ level, status }`, `level` là `null` khi không đạt hoặc không tính |
+| `countPeersAtOrBelow` | `{ userId, room: { members, pending }, users }` | `{ count }`, `count` là `null` khi không được hiện số |
+| `countRoomTrial` | `{ trials: [{ turn, sampleId }], responses }`, `sampleId` là `'SAVED'` hoặc `'NORMAL'` | `{ SAVED: { P1, ... }, NORMAL: { P1, ... } }` |
+| `verifyAgainstNormal` | `{ saved, normal, setterId }` | `{ passed }` |
 
-| Hàm | Trường được kiểm tra |
+Các giá trị của `status`:
+
+| `status` | Nghĩa |
 |---|---|
-| `computeUserCounts(trials, heardTurns, freqList)` | Số lượt của từng tần số, kể cả số 0 |
-| `selectBestSound(countsBySample, setterId, soundCatalog)` | `candidateSampleId` (như `'F1200'`), `tieBreakStep` |
-| `computeRoomRecommendation(store, { roomId, userId })` | `recommendedToneHz`, `peerTotalScore`, `missingProfilePeerIds`. Thêm `comparedPeerIds` ở G5, G8, `peerMaxTotal` ở G8, `fallbackToNormal` ở G7 |
-| `verifyAgainstNormal(verifCounts, candidateId, setterId)` | `passed`, `finalSoundId` (theo T-003 bản đầu, bản mới không ghi kết quả trả về) |
-| `computeCounts(trials, responses, participants)` | Bảng đếm khi thử trong phòng (theo T-003 bản đầu, bản mới chưa có) |
+| `ok` | Tìm được mức bắt đầu |
+| `at-min` | Ra M1, chưa tìm được mức nhỏ nhất, mời giảm rồi thử lại |
+| `uneven` | Ra kết quả nhưng không đều, khuyên thử lại |
+| `none` | Không đạt, mời tăng rồi thử lại, không lưu |
+| `invalid` | Nghe cả 2 lượt im lặng, không tính, không lưu |
 
-Ba điều cần nhớ khi viết:
+Mỗi người trong `users` có dạng:
 
-- `soundCatalog` có cả `NORMAL`, nhưng bảng đếm để chọn âm thì không có. Phải bỏ `NORMAL` ra khi chọn.
-- Không gợi ý đổi thì `recommendedToneHz` là âm đang lưu hoặc `null`, cách nào cũng đạt.
-- `computeRoomRecommendation` không được sửa `store.users` hay `store.rooms`. Bộ ca so lại hồ sơ, âm đã lưu và báo thức sau mỗi lần gọi.
+```js
+{ share: true, profile: { level: 'M2', gain: 0.04, device: 'Laptop A', systemVolume: 30 } }
+```
 
-## Các điểm còn hở trong T-003
+Người chưa đo có `profile: null`. Không có `share` thì coi là không đồng ý.
 
-1. **Thử trong phòng chưa chứa đủ 10 lượt.** `roomTrials` chỉ lưu có hoặc không cho một lần phát. Để so với chuông thường cần 5 lượt âm đã lưu xen 5 lượt chuông thường: danh sách `trials` đã xáo trộn, các lượt nghe thấy của từng người kể cả người đặt chuông, và một hàm đếm. Ca Đ3 và Đ5 đang chờ hàm này.
-2. **Trùng khóa với demo.** Demo và ứng dụng cùng dùng `sona.profiles.v3` nhưng khác cấu trúc. Demo coi `users` là mảng, nên mở cùng địa chỉ với ứng dụng thì sẽ lỗi khi đọc. Cần đổi khóa của ứng dụng.
-3. **Thiếu luật "chỉ gợi ý khi thấp hơn âm đang lưu".** Làm đúng theo quy tắc hòa trong T-003 thì ca G10 không đạt: tổng bằng nhau mà vẫn gợi ý đổi.
-4. **Thiếu tổng của âm đang lưu.** Kết quả gợi ý chỉ có `peerTotalScore` của âm được chọn. Giao diện cần cả hai số để ghi "5 thay vì 6" hoặc "chênh ít".
+**So theo `gain`, không so theo tên mức.** Mỗi người chỉnh mức vừa đủ nghe riêng rồi mới chia thành M1 đến M4, nên M1 của người này có thể to hơn M2 của người kia. Hồ sơ vì vậy cần lưu cả mức phát thật. Ca R11 kiểm tra điều này.
+
+`countPeersAtOrBelow` chỉ được trả số người. Bộ ca báo không đạt nếu kết quả có mã của bạn cùng phòng hoặc có danh sách, bảng số bên trong, hay nếu hồ sơ bị sửa.
 
 ## Các ca
 
 ### Đếm
 
-Đ1 (15 lượt tự nghe), Đ2 (không nghe thấy lượt nào), Đ4 (20 lượt tự nghe), Đ3 (10 lượt trong phòng), Đ5 (10 lượt, 4 người).
+Đ1, Đ2, Đ4: tự nghe 22 lượt, trong đó Đ2 không nghe thấy lượt nào, Đ4 đánh dấu 1 lượt im lặng. Đ3, Đ5: thử trong phòng 10 lượt, với 1 và 4 người.
 
-### Gợi ý theo phòng
+### Mức bắt đầu
 
-Hồ sơ mẫu, theo thứ tự 800, 1200, 1800, 2400 Hz: P1 5,4,2,3 (lưu 800). P2 3,5,4,2 (lưu 1200). P3 2,3,5,4 (lưu 1800). P4 4,2,3,5 (lưu 2400). P5 chưa có hồ sơ.
+Số lượt nghe thấy theo thứ tự M1, M2, M3, M4.
+
+| Ca | Số lượt | Lượt im lặng đã nghe | Kết quả đúng |
+|---|---|---|---|
+| L1 | 0,3,5,5 | 0 | M3 |
+| L2 | 4,5,5,5 | 0 | M1, chưa tìm được mức nhỏ nhất |
+| L3 | 0,0,2,3 | 0 | Không đạt |
+| L4 | 0,4,5,3 | 0 | Không đạt, vì M4 không đạt |
+| L5 | 4,2,5,5 | 0 | M3, không đều |
+| L6 | 0,1,3,4 | 0 | M4 |
+| L7 | 0,3,5,5 | 1 | M3 |
+| L8 | 0,3,5,5 | 2 | Không tính |
+
+### Phòng
+
+P1 là người xem. Trong R1, P2 thấp hơn P1, P3 bằng P1, P4 cao hơn P1.
 
 | Ca | Tình huống | Kết quả đúng |
 |---|---|---|
-| G1 | P1 trong phòng đủ 4 người | Không gợi ý đổi, tổng đang là 9 |
-| G2 | P1, còn P3 và P4 | 1200 Hz, tổng 5 thay vì 6 |
-| G3 | P1, còn P4 | 1200 Hz, tổng 2 thay vì 4 |
-| G4 | P2, phòng có P1 | 1800 Hz, tổng 2 thay vì 4 |
-| G5 | Như G2, thêm P2 chưa nhận lời mời và P5 đã từ chối | Như G2, không báo thiếu |
-| G6 | Phòng một mình | Không gợi ý đổi |
-| G7 | P1 không nghe mẫu nào từ 4/5 | Không gợi ý đổi, `fallbackToNormal: true` |
-| G8 | P5 đã tham gia nhưng chưa có hồ sơ | Vẫn gợi ý theo P4 (tổng 2/5), ghi chưa tính P5. Khi chỉ còn P5 thì không gợi ý đổi |
-| G9 | Bớt người, đổi phòng rồi quay lại | Gợi ý đổi theo phòng, âm đã lưu giữ nguyên |
-| G10 | Mẫu khác chỉ bằng âm đang dùng | Không gợi ý đổi |
-
-### Xử lý hòa
-
-Mỗi ca chạy qua cả `selectBestSound` và `computeRoomRecommendation`.
-
-| Ca | Mức quyết định |
-|---|---|
-| H1 | Người đặt chuông nghe nhiều hơn |
-| H2 | Bạn nghe rõ nhất nghe ít hơn |
-| H3 | Độ lớn nhỏ hơn |
-| H4 | Đứng trước trong `soundCatalog` |
+| R1 | Đủ điều kiện, 3 bạn | 2 bạn |
+| R2 | Đủ điều kiện, ai cũng cao hơn P1 | 0 bạn |
+| R3 | Chỉ có 2 bạn | Không hiện số |
+| R4 | 2 bạn, người thứ ba chưa nhận lời mời | Không hiện số |
+| R5 | 3 bạn, thêm một người được mời có mức thấp | 2 bạn |
+| R6 | Có người không đồng ý chia sẻ | Không hiện số |
+| R7 | Có người chưa chọn chia sẻ hay không | Không hiện số |
+| R8 | Có bạn chưa đo | Không hiện số |
+| R9 | Khác thiết bị | Không hiện số |
+| R10 | Khác âm lượng máy | Không hiện số |
+| R11 | Cùng tên mức nhưng khác mức phát thật | 1 bạn |
+| R12 | Bớt người, đổi người rồi quay lại | 2 bạn, không hiện số, 3 bạn, 2 bạn |
 
 ### So với chuông thường
 
 Số viết theo thứ tự P1, P2, P3, P4. P1 là người đặt chuông.
 
-| Ca | Âm đã lưu / chuông thường | Kết quả đúng | Lý do |
+| Ca | Mức đã lưu / chuông thường | Kết quả đúng | Lý do |
 |---|---|---|---|
-| 5 | 4,0,0 / 5,5,5 | Chuông thường | P1 nghe kém hơn chuông thường |
-| 6 | 5,3,2 / 5,3,2 | Chuông thường | Tổng bằng nhau, chưa thấp hơn |
-| 7 | 3,0,0 / 3,5,5 | Chuông thường | P1 dưới 4/5 |
-| 8 | 5,1,0 / 5,5,5 | Giữ âm đã lưu | Đạt cả ba điều kiện |
-| 9 | 4,1 / 4,3 | Giữ âm đã lưu | Phòng 2 người |
-| 10 | 5,0,0,3 / 5,2,1,0 | Chuông thường | Phòng 4 người, tổng đều là 3 |
+| 5 | 4,0,0 / 5,5,5 | Không đạt | P1 nghe kém hơn chuông thường |
+| 6 | 5,3,2 / 5,3,2 | Không đạt | Tổng bằng nhau, chưa thấp hơn |
+| 7 | 3,0,0 / 3,5,5 | Không đạt | P1 dưới 4/5 |
+| 8 | 5,1,0 / 5,5,5 | Đạt | Đủ cả ba điều kiện |
+| 9 | 4,1 / 4,3 | Đạt | Phòng 2 người |
+| 10 | 5,0,0,3 / 5,2,1,0 | Không đạt | Phòng 4 người, tổng đều là 3 |
+
+Không đạt thì ứng dụng khuyên tăng một mức hoặc dùng chuông thường, không tự đổi.
+
+## Chưa kiểm tra được ở đây
+
+- Giữ hồ sơ cũ khi kết quả không đạt hoặc không tính: nằm ở phần lưu dữ liệu, cần thử trong ứng dụng.
+- Chuông to dần, tự dừng sau 60 giây.
+- Câu báo lý do khi không hiện số.
