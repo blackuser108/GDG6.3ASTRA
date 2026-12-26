@@ -1,11 +1,9 @@
-// Dũng chỉ cần sửa file này để nối bộ ca với hàm của sản phẩm.
-// Để null nếu chưa có hàm. Cách nối và ví dụ: xem README.md cùng thư mục.
+// Chỉ sửa file này để nối bộ ca với hàm của sản phẩm.
+// Để null nếu chưa có hàm. Tên ở đây là tên của bộ ca, sản phẩm đặt tên khác vẫn nối được.
+// Đầu vào, kết quả trả về và ví dụ: xem README.md cùng thư mục.
 
-// Tên và tham số theo T-003, bản 3.0-profile
-export const computeUserCounts = null
-export const selectBestSound = null
-export const computeRoomRecommendation = null
+export const countSelfTest = null
+export const findStartLevel = null
+export const countPeersAtOrBelow = null
+export const countRoomTrial = null
 export const verifyAgainstNormal = null
-
-// Đếm khi thử trong phòng. T-003 bản 3.0-profile chưa có, tên lấy từ bản đầu
-export const computeCounts = null

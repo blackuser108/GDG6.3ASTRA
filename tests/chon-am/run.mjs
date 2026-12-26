@@ -1,7 +1,7 @@
 // Chạy từ thư mục gốc của repo: node tests/chon-am/run.mjs
 // Mã thoát: 0 = sản phẩm đạt hết, 1 = có ca không đạt, 2 = chưa nối đủ với sản phẩm.
 import { isDeepStrictEqual } from 'node:util'
-import { defaultCatalog, normalCases, roomCases, roomCountingCases, selfCountingCases, tieCases } from './cases.mjs'
+import { levelCases, normalCases, roomCases, roomCountingCases, selfCountingCases } from './cases.mjs'
 import * as sample from './ham-mau.mjs'
 import * as product from './ket-noi.mjs'
 
@@ -17,117 +17,60 @@ function mismatch(expected, actual) {
     if (!isDeepStrictEqual(actual?.[key], value)) return `${key}: cần ${show(value)}, nhận ${show(actual?.[key])}`
 }
 
-const toUserId = (code) => `u-${code.toLowerCase()}`
-const toUserIds = (codes) => codes.map(toUserId).sort()
-
-// Dựng store theo T-003 với các trường mà phần gợi ý cần.
-function makeStore(profiles, soundCatalog) {
-  const users = Object.entries(profiles).map(([code, profile]) => [toUserId(code), {
-    id: toUserId(code),
-    displayLabel: code,
-    profile: profile && { ...profile, gain: 0.15, trialsPerFreq: 5 },
-    alarm: { timeHHMM: '05:30', soundToneHz: profile?.defaultToneHz ?? null, triggerAtMs: null, status: 'idle' },
-  }])
-  return structuredClone({
-    schemaVersion: '3.0-profile', activeUserId: 'u-p1', activeRoomId: 'room-402',
-    soundCatalog, users: Object.fromEntries(users), rooms: {}, recommendations: [],
-  })
-}
-
-function makeRoom(id, { joined, pending = [], declined = [] }) {
-  const withStatus = (codes, status) => codes.map((code) => [toUserId(code), { userId: toUserId(code), status }])
-  return {
-    id, name: id, ownerId: toUserId(joined[0]),
-    memberships: Object.fromEntries([...withStatus(joined, 'joined'), ...withStatus(pending, 'pending'), ...withStatus(declined, 'declined')]),
-  }
-}
-
-function recommendationProblem(result, expected, savedHz) {
-  const hz = result?.recommendedToneHz
-  if (hz === undefined) return `thiếu recommendedToneHz, nhận ${show(result)}`
-  // Không gợi ý đổi: trả về null hoặc chính âm đang lưu đều được.
-  const change = hz === savedHz ? null : hz
-  if (change !== expected.change)
-    return expected.change === null ? `không được gợi ý đổi, nhận ${change} Hz` : `cần gợi ý ${expected.change} Hz, nhận ${show(hz)}`
-  const fields = {
-    peerTotalScore: hz === null ? undefined : expected.total,
-    peerMaxTotal: expected.maxTotal,
-    fallbackToNormal: expected.fallbackToNormal,
-    missingProfilePeerIds: toUserIds(expected.missing),
-    comparedPeerIds: expected.compared && toUserIds(expected.compared),
-  }
-  const wanted = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined))
-  const actual = Object.fromEntries(Object.keys(wanted).map((key) => [key, Array.isArray(result[key]) ? [...result[key]].sort() : result[key]]))
-  return mismatch(wanted, actual)
-}
-
 // Mỗi phần kiểm tra trả về câu báo lỗi, hoặc undefined nếu đạt.
-const checkSelfCounting = ({ trials, heardTurns, freqList, expected }) => ({
-  computeUserCounts: (fn) => mismatch({ counts: expected }, { counts: fn(...structuredClone([trials, heardTurns, freqList])) }),
+const checkSelfCounting = ({ trials, heardTurns, expected }) => ({
+  countSelfTest: (fn) => mismatch(expected, fn(structuredClone({ trials, heardTurns }))),
 })
 
 const checkRoomCounting = ({ trials, responses, expected }) => ({
-  computeCounts: (fn) => mismatch({ counts: expected }, { counts: fn(...structuredClone([trials, responses, Object.keys(responses)])) }),
+  countRoomTrial: (fn) => mismatch({ counts: expected }, { counts: fn(structuredClone({ trials, responses })) }),
+})
+
+const checkLevel = ({ counts, silentHeard, expected }) => ({
+  findStartLevel: (fn) => mismatch(expected, fn(structuredClone({ counts, silentHeard }))),
 })
 
 const checkNormal = ({ saved, normal, expected }) => ({
-  verifyAgainstNormal: (fn) =>
-    mismatch(
-      { passed: expected, finalSoundId: expected ? 'F800' : 'NORMAL' },
-      fn(structuredClone({ F800: saved, NORMAL: normal }), 'F800', SETTER)),
+  verifyAgainstNormal: (fn) => mismatch(expected, fn(structuredClone({ saved, normal, setterId: SETTER }))),
 })
 
-const checkRoom = ({ steps, profiles, soundCatalog = defaultCatalog }) => ({
-  computeRoomRecommendation: (fn) => {
-    const store = makeStore(profiles, soundCatalog)
-    const usersBefore = structuredClone(store.users)
-    for (const [i, step] of steps.entries()) {
-      const { userId, joined, roomId = 'room-402', expected } = step
+// Chỉ được trả số người: không mã người, không danh sách, không bảng số lượt.
+function leak(result, users) {
+  if (Object.values(result ?? {}).some((value) => value !== null && typeof value === 'object')) return `trả thừa chi tiết: ${show(result)}`
+  if (Object.keys(users).some((id) => id !== SETTER && show(result).includes(id))) return `để lộ mã người: ${show(result)}`
+}
+
+const checkRoom = ({ users, steps }) => ({
+  countPeersAtOrBelow: (fn) => {
+    const shared = structuredClone(users)
+    for (const [i, { members, pending, count }] of steps.entries()) {
       const where = steps.length > 1 ? `bước ${i + 1}, ` : ''
-      const savedHz = profiles[userId].defaultToneHz
-      if (expected.savedTotal !== undefined) {
-        const savedTotal = joined.filter((code) => code !== userId && profiles[code])
-          .reduce((total, code) => total + profiles[code].scores[savedHz], 0)
-        if (savedTotal !== expected.savedTotal) return `${where}ca ghi sai tổng của âm đang lưu: ${expected.savedTotal}, tính ra ${savedTotal}`
-      }
-      store.rooms[roomId] = makeRoom(roomId, step)
-      const roomsBefore = structuredClone(store.rooms)
-      const problem = recommendationProblem(fn(store, { roomId, userId: toUserId(userId) }), expected, savedHz)
+      const result = fn({ userId: SETTER, room: structuredClone({ members, pending }), users: shared })
+      const problem = mismatch({ count }, result) ?? leak(result, users)
       if (problem) return where + problem
-      if (!isDeepStrictEqual(store.users, usersBefore)) return `${where}hồ sơ, âm đã lưu hoặc báo thức bị thay đổi`
-      if (!isDeepStrictEqual(store.rooms, roomsBefore)) return `${where}danh sách phòng bị thay đổi`
+      if (!isDeepStrictEqual(shared, users)) return `${where}hồ sơ bị thay đổi`
     }
   },
 })
 
-const checkTie = (testCase) => ({
-  selectBestSound: (fn) => {
-    const { profiles, soundCatalog, tie } = testCase
-    const counts = Object.fromEntries(
-      Object.keys(profiles[SETTER].scores).map((hz) =>
-        [`F${hz}`, Object.fromEntries(Object.entries(profiles).map(([code, p]) => [code, p.scores[hz]]))]))
-    return mismatch(tie, fn(counts, SETTER, structuredClone(soundCatalog)))
-  },
-  ...checkRoom(testCase),
-})
-
 const groups = [
   ['Đếm khi tự nghe', selfCountingCases, checkSelfCounting],
+  ['Mức bắt đầu', levelCases, checkLevel],
+  ['Phòng', roomCases, checkRoom],
   ['Đếm khi thử trong phòng', roomCountingCases, checkRoomCounting],
-  ['Gợi ý theo phòng', roomCases, checkRoom],
-  ['Xử lý hòa', tieCases, checkTie],
   ['So với chuông thường', normalCases, checkNormal],
 ]
 
+const LEVEL_TEXT = {
+  ok: '', 'at-min': ', chưa tìm được mức nhỏ nhất', uneven: ', không đều',
+  none: 'không đạt', invalid: 'không tính',
+}
+
 function expectedText({ expected, steps }) {
-  if (typeof expected === 'boolean') return expected ? 'giữ âm đã lưu' : 'chuông thường'
-  if (expected) return show(expected)
-  return steps
-    .map(({ expected: e }) => {
-      const result = e.change === null ? `không gợi ý đổi${e.total === undefined ? '' : ` (tổng ${e.total})`}` : `gợi ý ${e.change} Hz (${e.total} thay vì ${e.savedTotal})`
-      return e.missing.length ? `${result}, chưa tính ${e.missing.join(', ')}` : result
-    })
-    .join(' > ')
+  if (steps) return steps.map(({ count }) => (count === null ? 'không hiện số' : `${count} bạn`)).join(' > ')
+  if (expected.status) return (expected.level ?? '') + LEVEL_TEXT[expected.status]
+  if ('passed' in expected) return expected.passed ? 'đạt, giữ mức đã lưu' : 'không đạt, khuyên tăng mức hoặc dùng chuông thường'
+  return show(expected)
 }
 
 function runCase(parts, fns) {

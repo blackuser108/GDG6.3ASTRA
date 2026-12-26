@@ -1,71 +1,51 @@
 // DỮ LIỆU GIẢ LẬP. Không phải số đo thật, không đưa vào README hay slide.
-// Kiểu dữ liệu và tên hàm theo docs/T-003-data-schema.md, bản 3.0-profile.
-// P1 đến P5 là cách viết gọn, run.mjs đổi thành mã 'u-p1' đến 'u-p5'.
+// Bốn mức phát M1 (nhỏ nhất) đến M4 (to nhất). SILENT là lượt im lặng.
 
 const DATA = 'giả lập'
 
-const scores = (hz800, hz1200, hz1800, hz2400) => ({ 800: hz800, 1200: hz1200, 1800: hz1800, 2400: hz2400 })
-const profile = (defaultToneHz, heard) => ({ defaultToneHz, scores: heard })
-const tone = (freqHz, gain = 0.15) => ({ id: `F${freqHz}`, freqHz, gain })
-const NORMAL = { id: 'NORMAL', freqHz: 880, gain: 0.25 }
+// ---------- Đếm khi tự nghe 22 lượt: countSelfTest ----------
 
-export const defaultCatalog = [tone(800), tone(1200), tone(1800), tone(2400), NORMAL]
-
-// Số lượt nghe lấy từ dữ liệu mẫu của demo V3: P1 An, P2 Bình, P3 Chi, P4 Dũng.
-// P5 chưa từng tự nghe thử nên chưa có hồ sơ.
-const demoProfiles = {
-  P1: profile(800, scores(5, 4, 2, 3)),
-  P2: profile(1200, scores(3, 5, 4, 2)),
-  P3: profile(1800, scores(2, 3, 5, 4)),
-  P4: profile(2400, scores(4, 2, 3, 5)),
-  P5: null,
-}
-
-// ---------- Đếm khi tự nghe: computeUserCounts ----------
-
-const selfTrials = (freqs) => freqs.map((freqHz, i) => ({ turn: i + 1, freqHz }))
-const trials15 = selfTrials([1200, 800, 1800, 800, 1200, 1800, 1800, 800, 1200, 800, 1800, 1200, 800, 1200, 1800])
+const [M1, M2, M3, M4, SILENT] = ['M1', 'M2', 'M3', 'M4', 'SILENT']
+const toTrials = (levels) => levels.map((level, i) => ({ turn: i + 1, level }))
+const trials22 = toTrials([
+  M3, M1, SILENT, M4, M2, M1, M4, M3, M2, M4, M1,
+  M2, M3, M4, M1, SILENT, M2, M3, M4, M1, M3, M2,
+])
 
 export const selfCountingCases = [
   {
     id: 'Đ1',
     data: DATA,
-    name: '15 lượt, 3 mẫu',
-    trials: trials15,
-    heardTurns: [1, 2, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15],
-    freqList: [800, 1200, 1800],
-    expected: { 800: 5, 1200: 5, 1800: 2 },
-    why: '800 Hz ở lượt 2, 4, 8, 10, 13. 1200 Hz ở lượt 1, 5, 9, 12, 14. 1800 Hz chỉ nghe ở lượt 7 và 15.',
+    name: '22 lượt, không đánh dấu lượt im lặng',
+    trials: trials22,
+    heardTurns: [1, 4, 5, 7, 8, 9, 10, 13, 14, 17, 18, 19, 21],
+    expected: { counts: { M1: 0, M2: 3, M3: 5, M4: 5 }, silentHeard: 0 },
+    why: 'M3 ở lượt 1, 8, 13, 18, 21. M4 ở lượt 4, 7, 10, 14, 19. M2 chỉ nghe ở lượt 5, 9, 17.',
   },
   {
     id: 'Đ2',
     data: DATA,
-    name: 'Không nghe thấy lượt nào',
-    trials: trials15,
+    name: '22 lượt, không nghe thấy lượt nào',
+    trials: trials22,
     heardTurns: [],
-    freqList: [800, 1200, 1800],
-    expected: { 800: 0, 1200: 0, 1800: 0 },
-    why: 'Vẫn là câu trả lời hợp lệ. Mỗi mẫu phải có số 0, không được thiếu.',
+    expected: { counts: { M1: 0, M2: 0, M3: 0, M4: 0 }, silentHeard: 0 },
+    why: 'Vẫn là câu trả lời hợp lệ. Mỗi mức phải có số 0, không được thiếu.',
   },
   {
     id: 'Đ4',
     data: DATA,
-    name: '20 lượt, 4 mẫu',
-    trials: selfTrials([
-      1800, 800, 2400, 1200, 800, 2400, 1800, 1200, 1200, 800,
-      2400, 1800, 800, 1200, 2400, 800, 1800, 2400, 1200, 1800,
-    ]),
-    heardTurns: [2, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 20],
-    freqList: [800, 1200, 1800, 2400],
-    expected: { 800: 5, 1200: 4, 1800: 2, 2400: 3 },
-    why: '800 Hz ở lượt 2, 5, 10, 13, 16. 1200 Hz nghe ở 4, 8, 9, 14. 1800 Hz nghe ở 7, 20. 2400 Hz nghe ở 11, 15, 18.',
+    name: '22 lượt, đánh dấu 1 lượt im lặng',
+    trials: trials22,
+    heardTurns: [1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 18, 19, 20, 21],
+    expected: { counts: { M1: 4, M2: 2, M3: 5, M4: 5 }, silentHeard: 1 },
+    why: 'Lượt 16 im lặng nên chỉ cộng vào silentHeard. M1 nghe ở lượt 2, 6, 11, 20. M2 nghe ở lượt 5, 12.',
   },
 ]
 
-// ---------- Đếm khi thử trong phòng: computeCounts ----------
-// Hàm này có trong T-003 bản đầu, bản 3.0-profile chưa có hàm tương đương.
+// ---------- Đếm khi thử trong phòng 10 lượt: countRoomTrial ----------
+// SAVED là mức đã lưu của người đặt chuông, NORMAL là chuông thường.
 
-const trials10 = ['NORMAL', 'F800', 'F800', 'NORMAL', 'NORMAL', 'F800', 'NORMAL', 'F800', 'F800', 'NORMAL']
+const trials10 = ['NORMAL', 'SAVED', 'SAVED', 'NORMAL', 'NORMAL', 'SAVED', 'NORMAL', 'SAVED', 'SAVED', 'NORMAL']
   .map((sampleId, i) => ({ turn: i + 1, sampleId }))
 
 export const roomCountingCases = [
@@ -75,8 +55,8 @@ export const roomCountingCases = [
     name: '10 lượt, 1 người',
     trials: trials10,
     responses: { P1: [1, 4, 5, 6, 7, 10] },
-    expected: { F800: { P1: 1 }, NORMAL: { P1: 5 } },
-    why: 'Chuông thường ở lượt 1, 4, 5, 7, 10. Âm đã lưu chỉ nghe ở lượt 6.',
+    expected: { SAVED: { P1: 1 }, NORMAL: { P1: 5 } },
+    why: 'Chuông thường ở lượt 1, 4, 5, 7, 10. Mức đã lưu chỉ nghe ở lượt 6.',
   },
   {
     id: 'Đ5',
@@ -84,13 +64,157 @@ export const roomCountingCases = [
     name: '10 lượt, 4 người',
     trials: trials10,
     responses: { P1: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], P2: [1, 5, 9], P3: [], P4: [10] },
-    expected: { F800: { P1: 5, P2: 1, P3: 0, P4: 0 }, NORMAL: { P1: 5, P2: 2, P3: 0, P4: 1 } },
+    expected: { SAVED: { P1: 5, P2: 1, P3: 0, P4: 0 }, NORMAL: { P1: 5, P2: 2, P3: 0, P4: 1 } },
     why: 'Đếm riêng từng người. P3 không nghe thấy lượt nào nên vẫn có số 0.',
   },
 ]
 
+// ---------- Mức bắt đầu: findStartLevel ----------
+// status: ok        tìm được mức bắt đầu
+//         at-min    ra M1, chưa tìm được mức nhỏ nhất, mời giảm rồi thử lại
+//         uneven    ra kết quả nhưng không đều, khuyên thử lại
+//         none      không đạt, mời tăng rồi thử lại, không lưu
+//         invalid   nghe cả 2 lượt im lặng, không tính, không lưu
+
+const levelCase = (id, name, heard, silentHeard, level, status, why) => ({
+  id, data: DATA, name, silentHeard, why,
+  counts: { M1: heard[0], M2: heard[1], M3: heard[2], M4: heard[3] },
+  expected: { level, status },
+})
+
+export const levelCases = [
+  levelCase('L1', 'Mức nhỏ nhất là M3', [0, 3, 5, 5], 0, 'M3', 'ok', 'M3 và M4 đạt từ 4/5, M2 chỉ 3/5.'),
+  levelCase('L2', 'M1 cũng đạt', [4, 5, 5, 5], 0, 'M1', 'at-min', 'Mọi mức đều đạt, nên có thể còn mức nhỏ hơn M1 mà vẫn nghe rõ.'),
+  levelCase('L3', 'Không mức nào đạt', [0, 0, 2, 3], 0, null, 'none', 'Cao nhất là 3/5.'),
+  levelCase('L4', 'M4 không đạt', [0, 4, 5, 3], 0, null, 'none', 'M2 và M3 đạt nhưng mức to nhất chỉ 3/5, nên không mức nào có mọi mức to hơn cùng đạt.'),
+  levelCase('L5', 'Không đều', [4, 2, 5, 5], 0, 'M3', 'uneven', 'M1 đạt nhưng M2 to hơn lại không đạt. Mức bắt đầu là M3, không phải M1.'),
+  levelCase('L6', 'Chỉ M4 đạt', [0, 1, 3, 4], 0, 'M4', 'ok', 'M4 vừa đủ 4/5 và không có mức nào to hơn.'),
+  levelCase('L7', 'Nghe 1 lượt im lặng', [0, 3, 5, 5], 1, 'M3', 'ok', 'Một lượt nhầm vẫn tính như bình thường.'),
+  levelCase('L8', 'Nghe cả 2 lượt im lặng', [0, 3, 5, 5], 2, null, 'invalid', 'Số lượt giống L1 nhưng câu trả lời không đáng tin.'),
+]
+
+// ---------- Phòng: countPeersAtOrBelow ----------
+// gain là mức phát thật của mức bắt đầu. Mỗi người có thang M1 đến M4 riêng nên phải so gain, không so tên mức.
+// P1 là người xem. Các bạn P2, P3, P4 đều đồng ý chia sẻ, cùng thiết bị và âm lượng máy, trừ khi ca ghi khác.
+
+const profile = (level, gain, rest = {}) => ({ level, gain, device: 'Laptop A', systemVolume: 30, ...rest })
+const user = (userProfile, share = true) => ({ share, profile: userProfile })
+const base = {
+  P1: user(profile('M2', 0.04)),
+  P2: user(profile('M1', 0.02)),
+  P3: user(profile('M2', 0.04)),
+  P4: user(profile('M3', 0.08)),
+  P5: user(profile('M1', 0.02)),
+}
+const everyone = ['P1', 'P2', 'P3', 'P4']
+const at = (members, count, pending = []) => ({ members, pending, count })
+
+export const roomCases = [
+  {
+    id: 'R1',
+    data: DATA,
+    name: 'Đủ điều kiện, 3 bạn',
+    users: base,
+    steps: [at(everyone, 2)],
+    why: 'P2 thấp hơn và P3 bằng mức của P1. P4 cao hơn nên không tính.',
+  },
+  {
+    id: 'R2',
+    data: DATA,
+    name: 'Không bạn nào thấp hơn hoặc bằng',
+    users: { ...base, P1: user(profile('M1', 0.01)) },
+    steps: [at(everyone, 0)],
+    why: 'Đủ điều kiện nên phải trả số 0, khác với không hiện số.',
+  },
+  {
+    id: 'R3',
+    data: DATA,
+    name: 'Chỉ có 2 bạn',
+    users: base,
+    steps: [at(['P1', 'P2', 'P3'], null)],
+    why: 'Cần từ 3 bạn cùng phòng.',
+  },
+  {
+    id: 'R4',
+    data: DATA,
+    name: 'Bạn thứ ba chưa nhận lời mời',
+    users: base,
+    steps: [at(['P1', 'P2', 'P3'], null, ['P4'])],
+    why: 'Người mới được mời chưa tính là bạn cùng phòng, nên vẫn chỉ có 2 bạn.',
+  },
+  {
+    id: 'R5',
+    data: DATA,
+    name: 'Người được mời không được cộng vào',
+    users: base,
+    steps: [at(everyone, 2, ['P5'])],
+    why: 'P5 thấp hơn P1 nhưng chưa tham gia. Tính cả P5 sẽ ra 3, là sai.',
+  },
+  {
+    id: 'R6',
+    data: DATA,
+    name: 'Có người không đồng ý chia sẻ',
+    users: { ...base, P4: user(profile('M3', 0.08), false) },
+    steps: [at(everyone, null)],
+    why: 'P4 không đồng ý. Phải có tất cả các bạn đồng ý.',
+  },
+  {
+    id: 'R7',
+    data: DATA,
+    name: 'Chưa chọn thì coi là không đồng ý',
+    users: { ...base, P4: { profile: profile('M3', 0.08) } },
+    steps: [at(everyone, null)],
+    why: 'Chia sẻ mặc định là tắt.',
+  },
+  {
+    id: 'R8',
+    data: DATA,
+    name: 'Có bạn chưa đo',
+    users: { ...base, P4: user(null) },
+    steps: [at(everyone, null)],
+    why: 'P4 chưa có hồ sơ. Không được bỏ qua P4 rồi trả số của những người còn lại.',
+  },
+  {
+    id: 'R9',
+    data: DATA,
+    name: 'Khác thiết bị',
+    users: { ...base, P4: user(profile('M3', 0.08, { device: 'Laptop B' })) },
+    steps: [at(everyone, null)],
+    why: 'P4 đo trên máy khác nên không so được.',
+  },
+  {
+    id: 'R10',
+    data: DATA,
+    name: 'Khác âm lượng máy',
+    users: { ...base, P4: user(profile('M3', 0.08, { systemVolume: 60 })) },
+    steps: [at(everyone, null)],
+    why: 'P4 đo ở âm lượng máy 60%, những người khác 30%.',
+  },
+  {
+    id: 'R11',
+    data: DATA,
+    name: 'Cùng tên mức nhưng khác mức phát thật',
+    users: {
+      P1: user(profile('M2', 0.04)),
+      P2: user(profile('M1', 0.06)),
+      P3: user(profile('M2', 0.08)),
+      P4: user(profile('M3', 0.03)),
+    },
+    steps: [at(everyone, 1)],
+    why: 'Mỗi người chỉnh mức vừa đủ nghe riêng, nên M1 của P2 vẫn to hơn M2 của P1. Chỉ P4 thấp hơn. So theo tên mức sẽ ra 2, là sai.',
+  },
+  {
+    id: 'R12',
+    data: DATA,
+    name: 'Bớt người, đổi người rồi quay lại',
+    users: base,
+    steps: [at(everyone, 2), at(['P1', 'P2', 'P3'], null), at(['P1', 'P2', 'P3', 'P5'], 3), at(everyone, 2)],
+    why: 'Con số tính lại theo từng phòng, còn hồ sơ giữ nguyên. Quay lại phòng đầu thì kết quả như cũ.',
+  },
+]
+
 // ---------- So với chuông thường: verifyAgainstNormal ----------
-// P1 là người đặt chuông. saved là âm đang thử, normal là chuông thường.
+// P1 là người đặt chuông. saved là mức đã lưu, normal là chuông thường.
 
 export const normalCases = [
   {
@@ -99,7 +223,7 @@ export const normalCases = [
     name: 'P1 nghe kém hơn chuông thường',
     saved: { P1: 4, P2: 0, P3: 0 },
     normal: { P1: 5, P2: 5, P3: 5 },
-    expected: false,
+    expected: { passed: false },
     why: 'P1 đạt 4/5 nhưng thấp hơn 5/5 với chuông thường.',
   },
   {
@@ -108,7 +232,7 @@ export const normalCases = [
     name: 'Các bạn không nghe ít hơn',
     saved: { P1: 5, P2: 3, P3: 2 },
     normal: { P1: 5, P2: 3, P3: 2 },
-    expected: false,
+    expected: { passed: false },
     why: 'Tổng đều là 5 lượt. Bằng nhau thì chưa phải thấp hơn.',
   },
   {
@@ -117,7 +241,7 @@ export const normalCases = [
     name: 'P1 chỉ nghe 3/5',
     saved: { P1: 3, P2: 0, P3: 0 },
     normal: { P1: 3, P2: 5, P3: 5 },
-    expected: false,
+    expected: { passed: false },
     why: 'Bằng chuông thường vẫn không đủ, vì mức tối thiểu là 4/5.',
   },
   {
@@ -126,7 +250,7 @@ export const normalCases = [
     name: 'Đạt cả ba điều kiện',
     saved: { P1: 5, P2: 1, P3: 0 },
     normal: { P1: 5, P2: 5, P3: 5 },
-    expected: true,
+    expected: { passed: true },
     why: 'P1 nghe 5/5, không kém chuông thường. Tổng của các bạn giảm từ 10 xuống 1.',
   },
   {
@@ -135,7 +259,7 @@ export const normalCases = [
     name: 'Phòng 2 người',
     saved: { P1: 4, P2: 1 },
     normal: { P1: 4, P2: 3 },
-    expected: true,
+    expected: { passed: true },
     why: 'Chỉ có một bạn cùng phòng. Tổng giảm từ 3 xuống 1.',
   },
   {
@@ -144,155 +268,7 @@ export const normalCases = [
     name: 'Phòng 4 người',
     saved: { P1: 5, P2: 0, P3: 0, P4: 3 },
     normal: { P1: 5, P2: 2, P3: 1, P4: 0 },
-    expected: false,
+    expected: { passed: false },
     why: 'Tính đủ cả P4 thì hai tổng đều là 3. Bỏ sót P4 sẽ cho kết quả sai.',
   },
-]
-
-// ---------- Gợi ý theo phòng: computeRoomRecommendation ----------
-// Mỗi bước là một trạng thái phòng. Các bước trong một ca dùng chung hồ sơ.
-// change: tần số được gợi ý đổi sang, null là không gợi ý đổi.
-// total: tổng lượt nghe của các bạn ở âm được trả về. savedTotal: tổng ở âm đang lưu.
-
-const step = (userId, joined, expected, rest = {}) => ({ userId, joined, expected: { missing: [], ...expected }, ...rest })
-const keep = (total) => ({ change: null, total })
-const suggest = (change, total, savedTotal) => ({ change, total, savedTotal })
-
-export const roomCases = [
-  {
-    id: 'G1',
-    data: DATA,
-    name: 'P1 trong phòng đủ 4 người',
-    profiles: demoProfiles,
-    steps: [step('P1', ['P1', 'P2', 'P3', 'P4'], keep(9))],
-    why: 'P1 nghe được 800 và 1200 Hz từ 4/5. Tổng ba bạn là 9 ở 800 Hz, 10 ở 1200 Hz, nên giữ 800 Hz.',
-  },
-  {
-    id: 'G2',
-    data: DATA,
-    name: 'Bớt P2',
-    profiles: demoProfiles,
-    steps: [step('P1', ['P1', 'P3', 'P4'], suggest(1200, 5, 6))],
-    why: 'P3 và P4 nghe 800 Hz 2+4=6 lượt, nghe 1200 Hz 3+2=5 lượt.',
-  },
-  {
-    id: 'G3',
-    data: DATA,
-    name: 'Phòng còn P1 và P4',
-    profiles: demoProfiles,
-    steps: [step('P1', ['P1', 'P4'], suggest(1200, 2, 4))],
-    why: 'P4 nghe 800 Hz 4 lượt, nghe 1200 Hz 2 lượt.',
-  },
-  {
-    id: 'G4',
-    data: DATA,
-    name: 'P2 trong phòng với P1',
-    profiles: demoProfiles,
-    steps: [step('P2', ['P1', 'P2'], suggest(1800, 2, 4))],
-    why: 'P2 nghe được 1200 và 1800 Hz từ 4/5. P1 nghe 1200 Hz 4 lượt, nghe 1800 Hz 2 lượt.',
-  },
-  {
-    id: 'G5',
-    data: DATA,
-    name: 'Người chưa nhận lời mời hoặc đã từ chối',
-    profiles: demoProfiles,
-    steps: [step('P1', ['P1', 'P3', 'P4'], { ...suggest(1200, 5, 6), compared: ['P3', 'P4'] }, { pending: ['P2'], declined: ['P5'] })],
-    why: 'P2 mới được mời, tính cả P2 thì sẽ giữ 800 Hz, là sai. P5 đã từ chối nên không báo thiếu hồ sơ.',
-  },
-  {
-    id: 'G6',
-    data: DATA,
-    name: 'Phòng một mình',
-    profiles: demoProfiles,
-    steps: [step('P1', ['P1'], { change: null })],
-    why: 'Không có bạn cùng phòng để so sánh.',
-  },
-  {
-    id: 'G7',
-    data: DATA,
-    name: 'Không mẫu nào từ 4/5',
-    profiles: { ...demoProfiles, P1: profile(800, scores(3, 2, 1, 3)) },
-    steps: [step('P1', ['P1', 'P2'], { change: null, fallbackToNormal: true })],
-    why: 'P1 nghe nhiều nhất 3/5. P2 nghe 2400 Hz ít hơn 800 Hz, nhưng P1 không nghe đủ rõ nên không gợi ý.',
-  },
-  {
-    id: 'G8',
-    data: DATA,
-    name: 'Thành viên thiếu hồ sơ',
-    profiles: demoProfiles,
-    steps: [
-      step('P1', ['P1', 'P4', 'P5'], { ...suggest(1200, 2, 4), compared: ['P4'], missing: ['P5'], maxTotal: 5 }),
-      step('P1', ['P1', 'P5'], { change: null, compared: [], missing: ['P5'] }),
-    ],
-    why: 'Vẫn gợi ý theo P4 và ghi rõ chưa tính P5. Tổng tối đa là 5, không phải 10, vì P5 không được coi là nghe 0 lượt. Khi chỉ còn P5 thì không có ai để so sánh.',
-  },
-  {
-    id: 'G9',
-    data: DATA,
-    name: 'Bớt người, đổi phòng rồi quay lại',
-    profiles: demoProfiles,
-    steps: [
-      step('P1', ['P1', 'P2', 'P3', 'P4'], keep(9)),
-      step('P1', ['P1', 'P3', 'P4'], suggest(1200, 5, 6)),
-      step('P1', ['P1', 'P4'], suggest(1200, 2, 4)),
-      step('P1', ['P2', 'P1'], keep(3), { roomId: 'room-403' }),
-      step('P1', ['P1', 'P2', 'P3', 'P4'], keep(9)),
-    ],
-    why: 'Gợi ý tính lại theo từng phòng, còn âm đã lưu của P1 luôn là 800 Hz. Quay lại phòng đầu thì kết quả như cũ.',
-  },
-  {
-    id: 'G10',
-    data: DATA,
-    name: 'Mẫu khác chỉ bằng âm đang dùng',
-    profiles: {
-      P1: profile(1200, scores(5, 4, 0, 0)),
-      P2: profile(800, scores(2, 2, 0, 0)),
-    },
-    steps: [step('P1', ['P1', 'P2'], { change: null })],
-    why: 'P2 nghe cả hai mẫu 2 lượt. Chỉ gợi ý khi thấp hơn âm đang dùng, bằng nhau thì không.',
-  },
-]
-
-// ---------- Bốn mức xử lý hòa: selectBestSound và computeRoomRecommendation ----------
-// P1 đang lưu 2400 Hz với tổng 10 lượt. Hai mẫu 800 và 1200 Hz hòa nhau ở tổng 2 lượt.
-// Ở mỗi ca, 1200 Hz thắng đúng nhờ mức đang kiểm tra. 1800 Hz có tổng 0 nhưng P1 không nghe rõ.
-
-const tied = ({ at800, at1200 }) => ({
-  P1: profile(2400, scores(at800[0], at1200[0], 1, 5)),
-  P2: profile(2400, scores(at800[1], at1200[1], 0, 5)),
-  P3: profile(2400, scores(at800[2], at1200[2], 0, 5)),
-})
-const tieCase = (level, rest) => ({
-  id: `H${level}`,
-  data: DATA,
-  steps: [step('P1', ['P1', 'P2', 'P3'], suggest(1200, 2, 10))],
-  tie: { candidateSampleId: 'F1200', tieBreakStep: level },
-  ...rest,
-})
-
-export const tieCases = [
-  tieCase(1, {
-    name: 'Hòa mức 1: P1 nghe nhiều hơn',
-    profiles: tied({ at800: [4, 1, 1], at1200: [5, 2, 0] }),
-    soundCatalog: [tone(800, 0.1), tone(1200, 0.2), tone(1800), tone(2400), NORMAL],
-    why: 'P1 nghe 1200 Hz 5 lượt, nghe 800 Hz 4 lượt.',
-  }),
-  tieCase(2, {
-    name: 'Hòa mức 2: bạn nghe rõ nhất nghe ít hơn',
-    profiles: tied({ at800: [5, 2, 0], at1200: [5, 1, 1] }),
-    soundCatalog: [tone(800, 0.1), tone(1200, 0.2), tone(1800), tone(2400), NORMAL],
-    why: 'P1 nghe bằng nhau. Bạn nghe rõ nhất nghe 800 Hz 2 lượt, nghe 1200 Hz chỉ 1 lượt.',
-  }),
-  tieCase(3, {
-    name: 'Hòa mức 3: độ lớn nhỏ hơn',
-    profiles: tied({ at800: [5, 1, 1], at1200: [5, 1, 1] }),
-    soundCatalog: [tone(800, 0.2), tone(1200, 0.1), tone(1800), tone(2400), NORMAL],
-    why: 'Số lượt giống hệt nhau. 1200 Hz phát ở độ lớn 0.1, nhỏ hơn 0.2 của 800 Hz.',
-  }),
-  tieCase(4, {
-    name: 'Hòa mức 4: đứng trước trong danh sách',
-    profiles: tied({ at800: [5, 1, 1], at1200: [5, 1, 1] }),
-    soundCatalog: [tone(2400), tone(1200), tone(800), tone(1800), NORMAL],
-    why: 'Mọi thứ đều bằng nhau. Danh sách của ca này xếp 1200 Hz trước 800 Hz.',
-  }),
 ]
