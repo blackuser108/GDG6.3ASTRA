@@ -6,7 +6,7 @@ import { Actions, Button, ErrorNote, Note, Screen } from './parts.jsx'
 
 const clock = (at, seconds = false) =>
   new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined })
-const day = (at) => new Date(at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+const day = (at) => `${String(new Date(at).getDate()).padStart(2, '0')}/${String(new Date(at).getMonth() + 1).padStart(2, '0')}`
 const dayLabel = (at, now) => `${isTomorrow(at, now) ? 'ngày mai' : 'hôm nay'}, ${day(at)}`
 const levelText = (gain) => `mức ${levelForGain(gain)}/${MAX_LEVEL}`
 const titleOf = (alarm) => (alarm.kind === 'quickTest' ? 'Thử nhanh' : alarm.timeHHMM ?? alarm.user.alarm.timeHHMM)
